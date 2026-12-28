@@ -592,6 +592,47 @@
   .empty svg{display:block;margin:0 auto 8px;opacity:.85}
   .confetti-piece{position:fixed;top:-14px;z-index:90;pointer-events:none;border-radius:2px}
 
+  /* ================= Reminder + holiday calendar ================= */
+  .reminder-card{border-top:5px solid var(--amber)}
+  .reminder-list{display:flex;flex-direction:column;gap:8px;margin:2px 0 0}
+  .reminder-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#fdf0d3;color:#5c4300;border:1px solid #f0d48a;border-radius:12px;padding:10px 14px}
+  @media (prefers-color-scheme:dark){
+    .reminder-item{background:#3a2f10;color:#ffd98a;border-color:#6b5518}
+  }
+  .reminder-item .r-bell{flex:0 0 auto;display:inline-flex}
+  .reminder-item b{font-size:14.5px}
+  .reminder-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .hol-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .hol-nav{display:inline-flex;align-items:center;gap:8px}
+  .hol-nav .hol-month{font-weight:800;font-size:15px;min-width:118px;text-align:center}
+  .hol-btn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);
+    background:var(--surface2);color:var(--ink);font-size:17px;line-height:1}
+  .hol-btn[disabled]{opacity:.35;cursor:default}
+  .hol-next{margin:10px 0 14px;background:var(--green-bg);color:var(--green);
+    border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px;line-height:1.45}
+  .hol-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:520px}
+  .hol-dow{text-align:center;font-size:11.5px;font-weight:800;color:var(--muted);padding:2px 0}
+  .hol-dow.fri{color:var(--red)}
+  .hol-day{position:relative;text-align:center;padding:8px 0 11px;border-radius:10px;
+    background:var(--surface2);font-size:13.5px;font-weight:600;min-height:40px}
+  .hol-day.blank{background:transparent}
+  .hol-day.fri{color:var(--red)}
+  .hol-day.holiday{background:#fdf0d3;color:#7a5200;font-weight:800}
+  @media (prefers-color-scheme:dark){.hol-day.holiday{background:#3a2f10;color:#ffd98a}}
+  .hol-day.holiday::after{content:"";position:absolute;left:50%;bottom:4px;
+    width:5px;height:5px;border-radius:50%;background:var(--amber);transform:translateX(-50%)}
+  .hol-day.today{outline:2px solid var(--navy2);outline-offset:-2px}
+  .hol-list{margin:14px 0 0;padding:0;list-style:none}
+  .hol-list li{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+  .hol-list li:last-child{border-bottom:0}
+  .hol-date{flex:0 0 104px;font-weight:800;font-size:13.5px;color:var(--navy2)}
+  @media (prefers-color-scheme:dark){.hol-date{color:var(--amber)}}
+  .hol-list .hol-name{font-size:14px}
+  .hol-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted);font-weight:600}
+  .hol-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+  @media(max-width:430px){.hol-date{flex-basis:92px}.hol-day{font-size:12.5px;padding:7px 0 10px}}
+
   /* ================= Radium light orbit =================
      A bright radium-green light with a fading trail travels around the
      edge of the profile picture and around the GSEL logo. The ring sits
@@ -607,29 +648,29 @@
     border-radius:50%;isolation:isolate;
   }
   .radium-orbit::before,.radium-orbit::after{
-    content:"";position:absolute;inset:-6px;border-radius:inherit;
+    content:"";position:absolute;inset:-4px;border-radius:inherit;
     pointer-events:none;opacity:0;
   }
   /* Faint full track the light runs on */
   .radium-orbit::after{
-    z-index:1;border:1.5px solid rgba(163,255,18,.22);
-    box-shadow:0 0 10px rgba(163,255,18,.14),inset 0 0 10px rgba(163,255,18,.10);
+    z-index:1;border:1px solid rgba(163,255,18,.10);
+    box-shadow:0 0 5px rgba(163,255,18,.06),inset 0 0 5px rgba(163,255,18,.04);
   }
-  /* The travelling light: white-hot head, radium-green trail behind it */
+  /* The travelling light: a soft head with a short, gentle trail */
   .radium-orbit::before{
-    z-index:2;padding:3.5px;
+    z-index:2;padding:2px;
     background:conic-gradient(from var(--radium-angle),
-      transparent 0deg,transparent 205deg,
-      rgba(140,255,60,.06) 248deg,rgba(140,255,60,.38) 298deg,
-      rgba(190,255,90,.85) 332deg,#eaffb0 348deg,#ffffff 356deg,
+      transparent 0deg,transparent 262deg,
+      rgba(140,255,60,.03) 292deg,rgba(140,255,60,.16) 324deg,
+      rgba(190,255,90,.42) 344deg,rgba(234,255,176,.65) 354deg,
       transparent 360deg);
     -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
     -webkit-mask-composite:xor;
             mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
             mask-composite:exclude;
-    filter:drop-shadow(0 0 5px rgba(190,255,90,.95))
-           drop-shadow(0 0 13px rgba(120,255,40,.55));
-    animation:radium-orbit 2.8s linear infinite;
+    filter:drop-shadow(0 0 2.5px rgba(190,255,90,.45))
+           drop-shadow(0 0 6px rgba(120,255,40,.22));
+    animation:radium-orbit 3.6s linear infinite;
   }
   /* Light on: own profile picture (hero, header, menu, pop-up, pending)
      and the logo. Logo runs a touch slower and out of phase. */
@@ -641,7 +682,7 @@
   .who .radium-orbit::before,.who .radium-orbit::after,
   .radium-orbit.logo-orbit::before,.radium-orbit.logo-orbit::after{opacity:1}
   .radium-orbit.logo-orbit{border-radius:22px}
-  .radium-orbit.logo-orbit::before{animation-duration:3.6s;animation-delay:-1.4s}
+  .radium-orbit.logo-orbit::before{animation-duration:4.4s;animation-delay:-1.4s}
   .logo-wrap{gap:9px}
   @media print{
     .radium-orbit::before,.radium-orbit::after{display:none!important}
@@ -3288,6 +3329,334 @@ function todayStripHtml(all){
     +(onNow.length?' <span class="badge rejected">'+onNow.length+' today</span>':"")
     +'</h3>'+body+'</section>';
 }
+/* ================= Holiday calendar + leave reminders =================
+   Bangladesh government holidays for 2027 (Ministry of Public
+   Administration gazette, 5 Nov 2026): general holidays + holidays by
+   executive order. Starred (*) dates depend on the moon sighting and may
+   move by a day. GSEL may not observe every government holiday — the
+   company notice is final, and the card says so. */
+var HOLIDAYS_2027 = [
+  {from:"2027-01-24", to:"2027-01-24", name:"Shab-e-Barat *"},
+  {from:"2027-02-21", to:"2027-02-21", name:"Shaheed Day & International Mother Language Day"},
+  {from:"2027-03-05", to:"2027-03-05", name:"Jumatul Bida *"},
+  {from:"2027-03-07", to:"2027-03-07", name:"Shab-e-Qadr *"},
+  {from:"2027-03-08", to:"2027-03-12", name:"Eid-ul-Fitr holidays * (Eid on 10 Mar)"},
+  {from:"2027-03-26", to:"2027-03-26", name:"Independence & National Day"},
+  {from:"2027-04-13", to:"2027-04-13", name:"Chaitra Sankranti (Rangamati, Khagrachhari & Bandarban only)"},
+  {from:"2027-04-14", to:"2027-04-14", name:"Pohela Boishakh (Bangla New Year)"},
+  {from:"2027-05-01", to:"2027-05-01", name:"May Day"},
+  {from:"2027-05-15", to:"2027-05-20", name:"Eid-ul-Azha holidays * (Eid on 17 May; 20 May is also Buddha Purnima)"},
+  {from:"2027-06-16", to:"2027-06-16", name:"Ashura *"},
+  {from:"2027-08-05", to:"2027-08-05", name:"July People's Uprising Day"},
+  {from:"2027-08-15", to:"2027-08-15", name:"Eid-e-Miladunnabi *"},
+  {from:"2027-08-25", to:"2027-08-25", name:"Janmashtami"},
+  {from:"2027-10-09", to:"2027-10-10", name:"Durga Puja (Maha Nabami & Bijoya Dashami)"},
+  {from:"2027-11-07", to:"2027-11-07", name:"National Revolution & Solidarity Day"},
+  {from:"2027-12-16", to:"2027-12-16", name:"Victory Day"},
+  {from:"2027-12-25", to:"2027-12-25", name:"Christmas Day"}
+];
+var holidayMonth = null; /* {y, m} shown in the calendar; set on first render */
+var notifiedKeys = {};   /* reminder notifications already shown this session */
+function daysUntilIso(iso){
+  var today=new Date(); today.setHours(0,0,0,0);
+  var d=new Date(iso+"T00:00:00");
+  return Math.round((d-today)/86400000);
+}
+function inDaysText(n){
+  if(n<=0) return "today";
+  if(n===1) return "tomorrow";
+  return "in "+n+" days";
+}
+function nextHoliday(){
+  var today=isoOfDate(new Date());
+  for(var i=0;i<HOLIDAYS_2027.length;i++){
+    if(HOLIDAYS_2027[i].to>=today) return HOLIDAYS_2027[i];
+  }
+  return null;
+}
+function holidayRangeText(h){
+  return h.from===h.to ? fmtDate(h.from) : fmtDate(h.from)+" – "+fmtDate(h.to);
+}
+function holidayCalendarHtml(){
+  var now=new Date();
+  if(!holidayMonth){
+    holidayMonth = now.getFullYear()===2027
+      ? {y:2027, m:now.getMonth()}
+      : {y:2027, m: now.getFullYear()<2027 ? 0 : 11};
+  }
+  var y=holidayMonth.y, m=holidayMonth.m;
+  var monthNames=["January","February","March","April","May","June","July",
+    "August","September","October","November","December"];
+  var todayIso=isoOfDate(now);
+  var first=new Date(y,m,1);
+  /* Bangladesh week: Saturday first, Friday is the weekly holiday. */
+  var lead=(first.getDay()+1)%7;
+  var daysInMonth=new Date(y,m+1,0).getDate();
+  var cells="";
+  ["Sat","Sun","Mon","Tue","Wed","Thu","Fri"].forEach(function(d,i){
+    cells+='<div class="hol-dow'+(i===6?" fri":"")+'">'+d+'</div>';
+  });
+  for(var i=0;i<lead;i++) cells+='<div class="hol-day blank"></div>';
+  for(var day=1;day<=daysInMonth;day++){
+    var iso=y+"-"+pad2(m+1)+"-"+pad2(day);
+    var dow=new Date(y,m,day).getDay();
+    var hol=HOLIDAYS_2027.filter(function(h){ return h.from<=iso && iso<=h.to; })[0];
+    cells+='<div class="hol-day'+(dow===5?" fri":"")+(hol?" holiday":"")
+      +(iso===todayIso?" today":"")+'"'
+      +(hol?' title="'+esc(hol.name)+'"':"")+'>'+day+'</div>';
+  }
+  var monthHols=HOLIDAYS_2027.filter(function(h){
+    return h.to>=y+"-"+pad2(m+1)+"-01" && h.from<=y+"-"+pad2(m+1)+"-"+pad2(daysInMonth);
+  });
+  var nxt=nextHoliday();
+  var nextHtml=nxt
+    ? '<div class="hol-next">Next holiday: '+esc(nxt.name)+' — '+holidayRangeText(nxt)
+      +' ('+(daysUntilIso(nxt.from)<=0 && todayIso<=nxt.to ? "going on now"
+        : inDaysText(daysUntilIso(nxt.from)))+')</div>'
+    : "";
+  return '<section class="card"><div class="hol-head"><h3 style="margin:0">Holiday calendar 2027</h3>'
+    +'<div class="hol-nav no-print">'
+    +'<button type="button" class="hol-btn" data-act="holiday-prev" aria-label="Previous month"'
+    +(m===0?" disabled":"")+'>&#8249;</button>'
+    +'<span class="hol-month">'+monthNames[m]+' '+y+'</span>'
+    +'<button type="button" class="hol-btn" data-act="holiday-next" aria-label="Next month"'
+    +(m===11?" disabled":"")+'>&#8250;</button></div></div>'
+    +nextHtml
+    +'<div class="hol-grid" role="img" aria-label="Calendar for '+monthNames[m]+' '+y
+    +'. Fridays and government holidays are marked.">'+cells+'</div>'
+    +'<div class="hol-legend"><span><i style="background:var(--amber)"></i>Government holiday</span>'
+    +'<span><i style="background:var(--red)"></i>Friday (weekly holiday)</span></div>'
+    +(monthHols.length
+      ? '<ul class="hol-list">'+monthHols.map(function(h){
+          return '<li><span class="hol-date">'+holidayRangeText(h)+'</span>'
+            +'<span class="hol-name">'+esc(h.name)+'</span></li>';
+        }).join("")+'</ul>'
+      : '<p class="small muted" style="margin:14px 0 0">No government holiday in '+monthNames[m]+'.</p>')
+    +'<p class="small muted" style="margin:14px 0 0">Bangladesh government holiday list 2027. '
+    +'Dates with * depend on the moon sighting and may move by a day. '
+    +'GSEL may not observe every government holiday — please follow the company notice.</p>'
+    +'</section>';
+}
+/* Reminders: own approved leave starting within 3 days (or going on now),
+   the next government holiday when it is within 3 days, and — for admin /
+   editor — leave requests still waiting for a decision. Shown as a card on
+   the page, and as a browser notification too when the user turns that on
+   (the page must be open; a website cannot notify while it is closed). */
+function reminderItems(emp, waitingRequests){
+  var items=[], today=isoOfDate(new Date());
+  if(emp){
+    (emp.records||[]).forEach(function(r){
+      if(recordStatus(r)!=="approved") return;
+      var n=daysUntilIso(r.from);
+      if(r.from<=today && today<=r.to){
+        items.push({key:"leave-now-"+r.rid,
+          text:"You are on "+(TYPE_LABEL[r.type]||r.type)+" now — back on "
+            +fmtDate(returningDateIso(r.to))+"."});
+      }else if(n>=0 && n<=3){
+        items.push({key:"leave-"+r.rid,
+          text:"Your "+(TYPE_LABEL[r.type]||r.type)+" starts "+inDaysText(n)
+            +" ("+fmtDate(r.from)+(r.to&&r.to!==r.from?" to "+fmtDate(r.to):"")
+            +", "+(Number(r.days)||0)+" day(s))."});
+      }
+    });
+  }
+  var nxt=nextHoliday();
+  if(nxt){
+    var hn=daysUntilIso(nxt.from);
+    if(hn>=0 && hn<=3){
+      items.push({key:"holiday-"+nxt.from,
+        text:"Holiday "+inDaysText(hn)+": "+nxt.name+" ("+holidayRangeText(nxt)+")."});
+    }
+  }
+  if(waitingRequests>0){
+    items.push({key:"waiting-"+waitingRequests,
+      text:waitingRequests+" leave request(s) waiting for your decision."});
+  }
+  return items;
+}
+function notifyReminders(items){
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+  items.forEach(function(it){
+    if(notifiedKeys[it.key]) return;
+    notifiedKeys[it.key]=true;
+    try{
+      new Notification("Employee Leave — GSEL",{body:it.text, tag:it.key});
+    }catch(e){ /* notification blocked by the browser; the card still shows */ }
+  });
+}
+function reminderCardHtml(emp, waitingRequests){
+  var items=reminderItems(emp, waitingRequests);
+  if(!items.length) return "";
+  notifyReminders(items);
+  var bell='<span class="r-bell" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none">'
+    +'<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16z" fill="#f2a81d" stroke="#7a5200" stroke-width="1.2"/>'
+    +'<circle cx="12" cy="21" r="1.8" fill="#7a5200"/></svg></span>';
+  var canNotify=("Notification" in window);
+  var notifyBtn="";
+  if(canNotify && Notification.permission==="default"){
+    notifyBtn='<button type="button" class="btn amber small-btn" data-act="enable-notify">Turn on phone/browser notifications</button>'
+      +'<span class="small muted">Reminders also pop up while this page is open.</span>';
+  }else if(canNotify && Notification.permission==="granted"){
+    notifyBtn='<span class="small muted">Notifications are on — reminders pop up while this page is open.</span>';
+  }else if(canNotify && Notification.permission==="denied"){
+    notifyBtn='<span class="small muted">Notifications are blocked in this browser, so reminders show only on this page.</span>';
+  }
+  return '<section class="card reminder-card"><h3>Reminder</h3>'
+    +'<div class="reminder-list">'+items.map(function(it){
+        return '<div class="reminder-item">'+bell+'<b>'+esc(it.text)+'</b></div>';
+      }).join("")+'</div>'
+    +(notifyBtn?'<div class="reminder-actions no-print">'+notifyBtn+'</div>':"")
+    +'</section>';
+}
+
+/* ================= Excel export (admin) =================
+   A real .xlsx workbook built in the browser with the same zip writer as
+   the leave form: "Summary" (one row per employee with totals / taken /
+   remaining) and "Leave records" (every record). No library needed. */
+function xlsxCell(ref, value, style){
+  var s=style?' s="'+style+'"':"";
+  if(value===null || value===undefined || value==="") return '<c r="'+ref+'"'+s+'/>';
+  if(typeof value==="number" && isFinite(value)){
+    return '<c r="'+ref+'"'+s+'><v>'+value+'</v></c>';
+  }
+  return '<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'
+    +esc(value)+'</t></is></c>';
+}
+function xlsxColName(i){
+  var name="";
+  i++;
+  while(i>0){ var r=(i-1)%26; name=String.fromCharCode(65+r)+name; i=Math.floor((i-1)/26); }
+  return name;
+}
+function xlsxSheetXml(rows, widths){
+  var cols=widths.map(function(w,i){
+    return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';
+  }).join("");
+  var body=rows.map(function(row,ri){
+    var cells=row.map(function(cell,ci){
+      var v=(cell && typeof cell==="object") ? cell.v : cell;
+      var style=ri===0 ? 1 : ((cell && typeof cell==="object") ? cell.s : 0);
+      return xlsxCell(xlsxColName(ci)+(ri+1), v, style);
+    }).join("");
+    return '<row r="'+(ri+1)+'">'+cells+'</row>';
+  }).join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<sheetViews><sheetView workbookViewId="0">'
+    +'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+    +'</sheetView></sheetViews>'
+    +'<cols>'+cols+'</cols><sheetData>'+body+'</sheetData></worksheet>';
+}
+function excelSerial(iso){
+  var p=String(iso||"").split("-");
+  if(p.length!==3) return "";
+  return Math.round((Date.UTC(Number(p[0]),Number(p[1])-1,Number(p[2]))
+    - Date.UTC(1899,11,30))/86400000);
+}
+function storedZipEntry(name, text){
+  var data=new TextEncoder().encode(text);
+  return {name:name, versionMade:20, versionNeeded:20, flags:0, method:0,
+    time:0, date:0x21, crc:crc32(data), compSize:data.length, size:data.length,
+    internalAttr:0, externalAttr:0, extra:new Uint8Array(0),
+    comment:new Uint8Array(0), localExtra:new Uint8Array(0), data:data};
+}
+function buildExcelBytes(all){
+  var sorted=all.slice().sort(function(a,b){
+    return String(a.name).localeCompare(String(b.name));
+  });
+  var summary=[["Employee ID","Name","Designation","Department","Joining date",
+    "Email","Status","Access",
+    "Casual total","Casual taken","Casual remaining",
+    "Sick total","Sick taken","Sick remaining",
+    "Earn total","Earn taken","Earn remaining"]];
+  sorted.forEach(function(e){
+    var row=[e.id||"", e.name||"", e.designation||"", e.department||"",
+      joiningDateOf(e)?{v:excelSerial(joiningDateOf(e)),s:2}:"",
+      e.email||"", e.status||"", ROLE_LABEL[e.role]||"Employee"];
+    ["casual","sick","earn"].forEach(function(t){
+      row.push(totalOf(e,t), takenOf(e,t), remainOf(e,t));
+    });
+    summary.push(row);
+  });
+  var records=[["Employee ID","Name","Leave type","From","To","Days","Reason","Status"]];
+  sorted.forEach(function(e){
+    (e.records||[]).slice().sort(function(a,b){ return a.from<b.from?-1:1; })
+      .forEach(function(r){
+        records.push([e.id||"", e.name||"", TYPE_LABEL[r.type]||r.type||"",
+          {v:excelSerial(r.from),s:2}, {v:excelSerial(r.to),s:2},
+          Number(r.days)||0, r.reason||"",
+          recordStatus(r)==="pending" ? "Pending approval"
+            : recordStatus(r)==="rejected" ? "Rejected" : "Approved"]);
+      });
+  });
+  var contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    +'<Default Extension="xml" ContentType="application/xml"/>'
+    +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    +'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    +'<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    +'</Types>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    +'</Relationships>';
+  var workbook='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+    +'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    +'<sheets><sheet name="Summary" sheetId="1" r:id="rId1"/>'
+    +'<sheet name="Leave records" sheetId="2" r:id="rId2"/></sheets></workbook>';
+  var workbookRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    +'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+    +'<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+    +'</Relationships>';
+  var styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<numFmts count="1"><numFmt numFmtId="164" formatCode="dd-mmm-yyyy"/></numFmts>'
+    +'<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+    +'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    +'<fills count="3"><fill><patternFill patternType="none"/></fill>'
+    +'<fill><patternFill patternType="gray125"/></fill>'
+    +'<fill><patternFill patternType="solid"><fgColor rgb="FF1B3F6E"/></patternFill></fill></fills>'
+    +'<borders count="1"><border/></borders>'
+    +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    +'<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    +'<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+    +'<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
+    +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+    +'</styleSheet>';
+  return buildZip([
+    storedZipEntry("[Content_Types].xml", contentTypes),
+    storedZipEntry("_rels/.rels", rels),
+    storedZipEntry("xl/workbook.xml", workbook),
+    storedZipEntry("xl/_rels/workbook.xml.rels", workbookRels),
+    storedZipEntry("xl/styles.xml", styles),
+    storedZipEntry("xl/worksheets/sheet1.xml",
+      xlsxSheetXml(summary,[13,24,18,20,13,24,12,11,12,12,15,11,11,14,11,11,14])),
+    storedZipEntry("xl/worksheets/sheet2.xml",
+      xlsxSheetXml(records,[13,24,15,13,13,8,30,16]))
+  ]);
+}
+function downloadExcel(all){
+  var bytes;
+  try{ bytes=buildExcelBytes(all); }
+  catch(e){
+    setFlash("err","Could not prepare the Excel file. Please try again.");
+    render(); return;
+  }
+  var blob=new Blob([bytes],
+    {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="gsel-employee-leave-"+new Date().toISOString().slice(0,10)+".xlsx";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  setFlash("ok","Excel file downloaded — Summary and Leave records sheets.");
+  render();
+}
 function emptyArtHtml(text){
   return '<div class="empty">'
     +'<svg width="72" height="64" viewBox="0 0 72 64" aria-hidden="true">'
@@ -3469,6 +3838,7 @@ function renderEmployee(){
   app.innerHTML =
       flashHtml()
     + '<div class="grid">'
+    + reminderCardHtml(emp, 0)
     + '<section class="card profile-card"><div class="profile-head">'+avatarHtml(emp)
     + '<div><h2>'+esc(emp.name)+'</h2><div class="muted">ID: <b>'+esc(emp.id)+'</b>'
     + (emp.designation?' &nbsp;·&nbsp; '+esc(emp.designation):"")
@@ -3478,6 +3848,7 @@ function renderEmployee(){
     + quickChipsHtml(emp)+'</section>'
     + leaveCardsHtml(emp)
     + monthChartHtml(emp.records,"My leave month by month")
+    + holidayCalendarHtml()
     + '<section class="card"><h3>Request leave</h3>'
     + '<p class="small muted" style="margin:0 0 14px">Your leave is added to Taken Leave only after an admin approves the request.</p>'
     + addLeaveFormHtml(emp.uid)+'</section>'
@@ -3672,14 +4043,18 @@ function renderAdmin(){
         : role==="viewer"
           ? '<section class="card"><p style="margin:0">You are a <b>Viewer</b> — you can see everyone\'s leave here, but cannot change anything.</p></section>'
           : "")
+    + reminderCardHtml(currentUser ? empOf(currentUser.uid) : null,
+        role==="viewer" ? 0 : leaveRequests.length)
     + todayStripHtml(all)
     + monthChartHtml(all.reduce(function(acc,e){return acc.concat(e.records||[]);},[]),
         "Team leave month by month")
+    + holidayCalendarHtml()
     + leaveRequestsHtml
     + (role==="admin" ? totalsAllHtml : "")
     + '<section class="card"><div class="toolbar">'
     + '<input type="search" id="admin-search" placeholder="Search by name, ID, designation…" value="'+esc(adminSearch)+'" aria-label="Search employees">'
-    + (role==="admin" ? '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>' : "")
+    + (role==="admin" ? '<button class="btn amber small-btn no-print" data-act="export-excel">Excel export</button>'
+        + '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>' : "")
     + '</div>'
     + (pending.length?'<p class="small" style="margin:14px 0 0"><span class="badge pending">'+pending.length+' account(s) waiting for approval</span></p>':"")
     + '<div style="margin-top:8px">'
@@ -3842,7 +4217,7 @@ document.addEventListener("click",function(ev){
   var act=btn.getAttribute("data-act"), uid=btn.getAttribute("data-emp");
   /* Role guards (the buttons are also hidden; Firestore rules enforce this
      on the server side too). */
-  if(["approve","reject","delete-emp","export","copy-rules"].indexOf(act)>-1 && myRole()!=="admin") return;
+  if(["approve","reject","delete-emp","export","export-excel","copy-rules"].indexOf(act)>-1 && myRole()!=="admin") return;
   if((act==="approve-leave" || act==="reject-leave") && myRole()!=="admin" && myRole()!=="editor") return;
   if(act==="del-record" && myRole()!=="admin" && !(currentUser && uid===currentUser.uid)) return;
   if(act==="open-menu"){ openMenu(); }
@@ -3943,6 +4318,31 @@ document.addEventListener("click",function(ev){
     a.download="gsel-employee-leave-backup-"+new Date().toISOString().slice(0,10)+".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  }
+  else if(act==="export-excel"){
+    downloadExcel(Object.keys(employeesMap).map(empOf).filter(Boolean));
+  }
+  else if(act==="holiday-prev" || act==="holiday-next"){
+    if(holidayMonth){
+      holidayMonth.m += act==="holiday-next" ? 1 : -1;
+      if(holidayMonth.m<0) holidayMonth.m=0;
+      if(holidayMonth.m>11) holidayMonth.m=11;
+    }
+    render();
+  }
+  else if(act==="enable-notify"){
+    if(!("Notification" in window)) return;
+    Notification.requestPermission().then(function(perm){
+      if(perm==="granted"){
+        setFlash("ok","Notifications are on. Leave and holiday reminders will pop up while this page is open.");
+      }else{
+        setFlash("err","Notifications were not allowed, so reminders will show only on this page.");
+      }
+      render();
+    }).catch(function(){
+      setFlash("err","Notifications could not be turned on in this browser. Reminders will show only on this page.");
+      render();
+    });
   }
   else if(act==="copy-rules"){
     var done=function(){ setFlash("ok","Firestore rules copied. Paste them in Firebase console > Firestore Database > Rules, then Publish."); render(); };
