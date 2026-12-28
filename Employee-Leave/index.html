@@ -460,6 +460,138 @@
   footer .made::before{content:"";width:26px;height:3px;border-radius:2px;
     background:linear-gradient(90deg,var(--navy2),var(--amber))}
 
+
+  /* ================= Creative layer =================
+     Live greeting chip, gradient headline, blueprint grid drifting in the
+     header, remaining-leave ring, month chart, today strip, confetti. */
+  ::selection{background:rgba(242,168,29,.45)}
+  header.top::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:
+      linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);
+    background-size:34px 34px;
+    animation:grid-drift 26s linear infinite;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 75%,transparent);
+            mask-image:linear-gradient(90deg,transparent,#000 30%,#000 75%,transparent);
+  }
+  @keyframes grid-drift{to{background-position:34px 34px,34px 34px}}
+  .top h1{
+    background:linear-gradient(92deg,#fff 55%,#ffd98a 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .head-meta{
+    display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600;color:#e6eef9;
+    backdrop-filter:blur(3px);
+  }
+  .head-meta .live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;
+    box-shadow:0 0 0 0 rgba(74,222,128,.55);animation:live-ping 2s ease-out infinite}
+  @keyframes live-ping{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  .head-meta .hm-sep{opacity:.45}
+  .head-meta .hm-friday{color:#ffd98a}
+
+  /* Profile hero card: corner lattice + remaining-leave ring */
+  .profile-card{position:relative;overflow:hidden}
+  .profile-card::after{
+    content:"";position:absolute;top:0;right:0;width:190px;height:100%;pointer-events:none;opacity:.55;
+    background:
+      repeating-linear-gradient(45deg,transparent 0 15px,rgba(27,63,110,.09) 15px 16.5px),
+      repeating-linear-gradient(-45deg,transparent 0 15px,rgba(242,168,29,.13) 15px 16.5px);
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 65%);
+            mask-image:linear-gradient(90deg,transparent,#000 65%);
+  }
+  .profile-card .profile-head{position:relative;z-index:1}
+  .ring-wrap{margin-left:auto;text-align:center;flex:0 0 auto}
+  .ring{position:relative;width:104px;height:104px}
+  .ring svg{transform:rotate(-90deg);display:block;width:100%;height:100%}
+  .ring .ring-track{stroke:var(--surface2);fill:none}
+  .ring .ring-val{stroke:url(#ringGrad);fill:none;stroke-linecap:round;
+    filter:drop-shadow(0 3px 6px rgba(23,114,69,.35))}
+  #app.enter .ring .ring-val{animation:ring-fill 1.15s cubic-bezier(.22,.8,.3,1) .15s both}
+  @keyframes ring-fill{from{stroke-dashoffset:213.63}to{stroke-dashoffset:var(--off,0)}}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;line-height:1.05}
+  .ring-center b{font-size:27px;color:var(--green)}
+  .ring-center span{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.03em}
+  .ring-cap{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+  @media(max-width:560px){.ring-wrap{margin-left:0}.ring{width:92px;height:92px}}
+  .quick-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;position:relative;z-index:1}
+  .quick-chips span{
+    display:inline-flex;align-items:center;gap:6px;background:var(--surface2);
+    border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+    font-size:12.5px;font-weight:700;transition:transform .2s ease;
+  }
+  .quick-chips span i{width:8px;height:8px;border-radius:50%;background:var(--navy2);flex:0 0 auto}
+  .quick-chips span.q-amber i{background:var(--amber)}
+  .quick-chips span.q-green i{background:#177245}
+  .quick-chips span.q-red i{background:#b3261e}
+  @media (hover:hover){.quick-chips span:hover{transform:translateY(-2px)}}
+  .leave-card .bar-foot{position:relative;z-index:1;margin-top:8px;
+    font-size:12px;font-weight:700;color:var(--muted)}
+  .leave-card.tilting,.stat.tilting{transition:box-shadow .3s ease;will-change:transform}
+
+  /* Month-by-month leave chart */
+  .month-chart{display:flex;align-items:flex-end;gap:6px;height:132px;margin-top:8px}
+  .month-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    height:100%;min-width:0}
+  .month-val{font-size:11px;font-weight:800;color:var(--navy2);min-height:14px}
+  @media (prefers-color-scheme:dark){.month-val{color:var(--amber)}}
+  .month-bar{width:min(30px,80%);border-radius:7px 7px 3px 3px;min-height:4px;
+    background:linear-gradient(180deg,#3d6ea8,var(--navy2));
+    box-shadow:0 4px 10px rgba(16,41,77,.25);transform-origin:bottom}
+  .month-bar.zero{background:var(--surface2);box-shadow:inset 0 1px 3px rgba(16,41,77,.15)}
+  .month-bar.now{background:linear-gradient(180deg,#f6c453,var(--amber));
+    box-shadow:0 4px 12px rgba(242,168,29,.45)}
+  #app.enter .month-bar{animation:bar-grow .8s cubic-bezier(.22,.8,.3,1) both}
+  @keyframes bar-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  .month-lab{font-size:11px;font-weight:700;color:var(--muted);margin-top:6px}
+  .month-lab.now{color:var(--amber-ink)}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .year-track{height:7px;background:var(--surface2);border:1px solid var(--line);
+    border-radius:999px;overflow:hidden;margin-top:12px}
+  .year-track i{display:block;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--navy2),#2b6cb0,var(--amber))}
+  #app.enter .year-track i{animation:bar-fill 1s cubic-bezier(.22,.8,.3,1) both;transform-origin:left}
+
+  /* Admin: on leave today / coming up */
+  .today-list{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .today-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;
+    transition:transform .2s ease,box-shadow .2s ease}
+  @media (hover:hover){.today-item:hover{transform:translateX(4px);box-shadow:0 8px 20px rgba(16,41,77,.14)}}
+  .today-item .avatar{width:42px;height:42px;font-size:15px}
+  .today-item .ti-main{flex:1;min-width:150px}
+  .today-item .ti-main b{font-size:15px}
+  .today-none{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:600;padding:6px 0 2px}
+  .today-none .live-dot{width:10px;height:10px;border-radius:50%;background:#22a35c;
+    box-shadow:0 0 0 0 rgba(34,163,92,.5);animation:live-ping 2s ease-out infinite;flex:0 0 auto}
+
+  /* Auth welcome + pending stepper */
+  .auth-welcome{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .auth-welcome .aw-icon{width:54px;height:54px;flex:0 0 auto;border-radius:16px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(140deg,var(--navy2),#2b6cb0);
+    box-shadow:0 10px 22px rgba(16,41,77,.3);animation:logo-float 5s ease-in-out infinite}
+  .auth-welcome h2{margin:0;font-size:21px}
+  .auth-welcome p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+  .steps{display:flex;align-items:flex-start;justify-content:center;gap:0;margin:22px 0 6px}
+  .step{display:flex;flex-direction:column;align-items:center;gap:7px;width:104px;text-align:center}
+  .step .dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:14px;background:var(--surface2);border:2px solid var(--line);color:var(--muted)}
+  .step.done .dot{background:#177245;border-color:#177245;color:#fff}
+  .step.now .dot{background:var(--amber);border-color:var(--amber);color:#10294d;
+    animation:ring-pulse 2.4s ease-in-out infinite}
+  .step span{font-size:12px;font-weight:700;color:var(--muted);line-height:1.3}
+  .step.done span,.step.now span{color:var(--ink)}
+  .step-line{flex:0 0 34px;height:3px;border-radius:2px;background:var(--line);margin-top:16px}
+  .step-line.done{background:#177245}
+  @media(max-width:430px){.step{width:86px}.step-line{flex-basis:18px}}
+
+  .empty svg{display:block;margin:0 auto 8px;opacity:.85}
+  .confetti-piece{position:fixed;top:-14px;z-index:90;pointer-events:none;border-radius:2px}
+  @media print{.head-meta,.month-chart,.today-list{display:none!important}}
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
   }
@@ -504,6 +636,7 @@
     <div class="brand-text">
       <h1>Global Steel and Engineering LTD.</h1>
       <p>Employee Leave Management</p>
+      <div class="head-meta" id="head-meta" aria-label="Today's date and time"></div>
     </div>
     <div id="session-box"></div>
   </div>
@@ -670,9 +803,21 @@ function initials(name){ var p=String(name||"?").trim().split(/\s+/); return ((p
 function cleanPhoto(p){
   return (typeof p==="string" && /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(p)) ? p : "";
 }
+var AVATAR_GRADS=[
+  "linear-gradient(140deg,#1b3f6e,#2b6cb0)","linear-gradient(140deg,#7a5200,#f2a81d)",
+  "linear-gradient(140deg,#0f5132,#22a35c)","linear-gradient(140deg,#4a2c82,#7c5cbf)",
+  "linear-gradient(140deg,#7a1f1a,#c0392b)","linear-gradient(140deg,#0e4d5c,#1b8aa5)",
+  "linear-gradient(140deg,#5c2e0e,#b96a25)","linear-gradient(140deg,#243b6b,#4a6fa5)"
+];
+function avatarGrad(name){
+  var h=0, str=String(name||"?");
+  for(var i=0;i<str.length;i++) h=(h*31+str.charCodeAt(i))>>>0;
+  return AVATAR_GRADS[h%AVATAR_GRADS.length];
+}
 function avatarHtml(emp){
   if(emp && cleanPhoto(emp.photo)) return '<img class="avatar" src="'+esc(cleanPhoto(emp.photo))+'" alt="Photo of '+esc(emp.name)+'">';
-  return '<span class="avatar" aria-hidden="true">'+esc(initials(emp?emp.name:"?"))+'</span>';
+  return '<span class="avatar" aria-hidden="true" style="background:'+avatarGrad(emp?emp.name:"")+'">'
+    +esc(initials(emp?emp.name:"?"))+'</span>';
 }
 function idKey(id){ return String(id||"").trim().toLowerCase(); }
 function isAdminEmail(email){ return !!email && ADMIN_EMAILS.indexOf(String(email).toLowerCase()) > -1; }
@@ -2661,6 +2806,7 @@ function showApprovedDownload(emp, rec){
   });
   document.addEventListener("keydown",onKey);
   document.body.appendChild(back);
+  confettiBurst();
   back.querySelector('[data-m="download"]').focus();
 }
 function fmtDate(d){
@@ -2854,13 +3000,17 @@ function leaveCardsHtml(emp){
   return '<div class="leave-grid">'+cards.map(function(card){
     var sum=sums[card.key];
     var pct=sums.total>0 ? Math.min(100, Math.max(0, sum/sums.total*100)) : 0;
+    var foot=card.key==="total" ? "Casual + Sick + Earn combined"
+      : card.key==="taken" ? Math.round(pct)+"% of the total already used"
+      : Math.round(pct)+"% still available to take";
     return '<section class="leave-card '+card.cls+'"><h3>'+card.label
-      +'<span class="total">'+sum+(sum===1?" day":" days")+'</span></h3>'
+      +'<span class="total"><span data-count="'+sum+'">'+sum+'</span>'+(sum===1?" day":" days")+'</span></h3>'
       +'<div class="leave-nums">'
       +types.map(function(t){
-        return '<div><b>'+values[card.key][t]+'</b><span>'+short[t]+'</span></div>';
+        return '<div><b data-count="'+values[card.key][t]+'">'+values[card.key][t]+'</b><span>'+short[t]+'</span></div>';
       }).join("")
-      +'</div><div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></section>';
+      +'</div><div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'
+      +'<div class="bar-foot">'+foot+'</div></section>';
   }).join("")+'</div>';
 }
 function recordsTableHtml(emp){
@@ -2869,7 +3019,7 @@ function recordsTableHtml(emp){
     if(pa!==pb) return pa-pb;
     return a.from<b.from?1:-1;
   });
-  if(!recs.length) return '<div class="empty">No leave yet.</div>';
+  if(!recs.length) return emptyArtHtml("No leave yet — a clean calendar.");
   var role=myRole();
   var isSelf = !!(currentUser && emp.uid===currentUser.uid);
   /* Admin decides any request; editor decides everyone's except their own;
@@ -2955,8 +3105,201 @@ function busy(form, on){
   else{ btn.disabled=false; btn.textContent=btn.getAttribute("data-label")||btn.textContent; }
 }
 
+
+/* ================= Creative helpers =================
+   Live greeting/clock in the header, remaining-leave ring, month chart,
+   on-leave-today strip, count-up numbers, card tilt and confetti. All of
+   it reads the same real records the rest of the page uses. */
+function reducedMotion(){
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function updateHeadMeta(){
+  var el=document.getElementById("head-meta");
+  if(!el) return;
+  var now=new Date(), h=now.getHours();
+  var greet=h<12?"Good morning":h<17?"Good afternoon":h<20?"Good evening":"Good night";
+  var days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var hh=h%12||12, mm=pad2(now.getMinutes()), ap=h<12?"AM":"PM";
+  el.innerHTML='<span class="live-dot" aria-hidden="true"></span>'
+    +'<span>'+greet+'</span><span class="hm-sep">·</span>'
+    +'<span>'+days[now.getDay()]+', '+now.getDate()+' '+months[now.getMonth()]+' '+now.getFullYear()+'</span>'
+    +'<span class="hm-sep">·</span><span>'+hh+':'+mm+' '+ap+'</span>'
+    +(now.getDay()===5?'<span class="hm-sep">·</span><span class="hm-friday">Friday — weekly holiday</span>':"");
+}
+updateHeadMeta();
+setInterval(updateHeadMeta,20000);
+
+function ringHtml(emp){
+  var total=0, remain=0;
+  ["casual","sick","earn"].forEach(function(t){ total+=totalOf(emp,t); remain+=remainOf(emp,t); });
+  var pct=total>0?Math.max(0,Math.min(1,remain/total)):0;
+  var circ=213.63, off=(circ*(1-pct)).toFixed(2);
+  return '<div class="ring-wrap"><div class="ring" role="img" aria-label="'
+    +remain+' of '+total+' leave days remaining">'
+    +'<svg width="104" height="104" viewBox="0 0 84 84" aria-hidden="true">'
+    +'<defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">'
+    +'<stop offset="0" stop-color="#22a35c"/><stop offset="1" stop-color="#f2a81d"/>'
+    +'</linearGradient></defs>'
+    +'<circle class="ring-track" cx="42" cy="42" r="34" stroke-width="9"/>'
+    +'<circle class="ring-val" cx="42" cy="42" r="34" stroke-width="9"'
+    +' stroke-dasharray="'+circ+'" stroke-dashoffset="'+off+'" style="--off:'+off+'"/>'
+    +'</svg><div class="ring-center"><b data-count="'+remain+'">'+remain+'</b>'
+    +'<span>DAYS LEFT</span></div></div>'
+    +'<div class="ring-cap">of '+total+' total · '+Math.round(pct*100)+'%</div></div>';
+}
+function quickChipsHtml(emp){
+  var pending=(emp.records||[]).filter(function(r){return recordStatus(r)==="pending";}).length;
+  var taken=0, remain=0;
+  ["casual","sick","earn"].forEach(function(t){ taken+=takenOf(emp,t); remain+=remainOf(emp,t); });
+  var chips='<span class="q-green"><i></i>'+remain+' days remaining</span>'
+    +'<span><i></i>'+taken+' days taken</span>';
+  if(pending) chips+='<span class="q-amber"><i></i>'+pending+' request'+(pending>1?"s":"")+' waiting</span>';
+  var today=isoOfDate(new Date());
+  var onLeave=(emp.records||[]).some(function(r){
+    return recordStatus(r)==="approved" && r.from<=today && today<=r.to;
+  });
+  if(onLeave) chips+='<span class="q-red"><i></i>On leave today</span>';
+  return '<div class="quick-chips">'+chips+'</div>';
+}
+/* Approved leave days per month of the current year (counted in the month
+   the leave starts), plus how much of the year has passed. */
+function monthChartHtml(records,title){
+  var now=new Date(), year=now.getFullYear(), cur=now.getMonth();
+  var per=[0,0,0,0,0,0,0,0,0,0,0,0];
+  (records||[]).forEach(function(r){
+    if(recordStatus(r)!=="approved") return;
+    var p=String(r.from||"").split("-");
+    if(p.length===3 && Number(p[0])===year) per[Number(p[1])-1]+=Number(r.days)||0;
+  });
+  var max=Math.max.apply(null,per.concat([1]));
+  var labs=["J","F","M","A","M","J","J","A","S","O","N","D"];
+  var full=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var cols=per.map(function(v,i){
+    var hgt=v>0?Math.max(10,Math.round(v/max*86)):4;
+    return '<div class="month-col" title="'+full[i]+' '+year+': '+v+' day(s)">'
+      +'<div class="month-val">'+(v>0?v:"")+'</div>'
+      +'<div class="month-bar'+(v===0?" zero":"")+(i===cur?" now":"")+'" style="height:'+hgt+'px;animation-delay:'+(i*0.045)+'s"></div>'
+      +'<div class="month-lab'+(i===cur?" now":"")+'">'+labs[i]+'</div></div>';
+  }).join("");
+  var start=new Date(year,0,1), dayNum=Math.floor((now-start)/86400000)+1;
+  var yearDays=((year%4===0&&year%100!==0)||year%400===0)?366:365;
+  var yearPct=Math.round(dayNum/yearDays*100);
+  var totalYear=per.reduce(function(a,b){return a+b;},0);
+  return '<section class="card"><div class="chart-head"><h3 style="margin:0">'+esc(title)+'</h3>'
+    +'<span class="small muted">'+totalYear+' approved day(s) in '+year+'</span></div>'
+    +'<div class="month-chart" role="img" aria-label="Approved leave days per month in '+year+'">'+cols+'</div>'
+    +'<div class="year-track" aria-hidden="true"><i style="width:'+yearPct+'%"></i></div>'
+    +'<p class="small muted" style="margin:8px 0 0">Day '+dayNum+' of '+yearDays+' — '+yearPct+'% of '+year+' has passed. '
+    +'The amber bar is this month.</p></section>';
+}
+function todayStripHtml(all){
+  var today=isoOfDate(new Date());
+  var soon=new Date(); soon.setDate(soon.getDate()+14);
+  var soonIso=isoOfDate(soon);
+  var onNow=[], coming=[];
+  all.forEach(function(e){
+    if(e.status!=="approved") return;
+    (e.records||[]).forEach(function(r){
+      if(recordStatus(r)!=="approved") return;
+      if(r.from<=today && today<=r.to) onNow.push({emp:e,rec:r});
+      else if(r.from>today && r.from<=soonIso) coming.push({emp:e,rec:r});
+    });
+  });
+  coming.sort(function(a,b){return a.rec.from<b.rec.from?-1:1;});
+  function item(x,when){
+    var e=x.emp,r=x.rec;
+    return '<div class="today-item">'+avatarHtml(e)
+      +'<div class="ti-main"><b>'+esc(e.name)+'</b> '
+      +'<span class="badge '+(when==="now"?"rejected":"pending")+'">'
+      +(when==="now"?"On leave today":"Starts "+fmtDate(r.from))+'</span>'
+      +'<div class="small muted">'+esc(TYPE_LABEL[r.type]||r.type)+' · '
+      +fmtDate(r.from)+' to '+fmtDate(r.to)+' · '+(Number(r.days)||0)+' day(s)'
+      +(e.department?' · '+esc(e.department):"")+'</div></div>'
+      +lastLeavePopHtml(e)+'</div>';
+  }
+  var body="";
+  if(onNow.length) body+='<div class="today-list">'+onNow.map(function(x){return item(x,"now");}).join("")+'</div>';
+  else body+='<div class="today-none"><span class="live-dot" aria-hidden="true"></span>'
+    +'No one is on leave today — full team at work.</div>';
+  if(coming.length){
+    body+='<h4 style="margin:16px 0 8px;font-size:14px">Coming up in the next 14 days</h4>'
+      +'<div class="today-list">'+coming.slice(0,6).map(function(x){return item(x,"soon");}).join("")+'</div>';
+  }
+  return '<section class="card"><h3>Who is on leave'
+    +(onNow.length?' <span class="badge rejected">'+onNow.length+' today</span>':"")
+    +'</h3>'+body+'</section>';
+}
+function emptyArtHtml(text){
+  return '<div class="empty">'
+    +'<svg width="72" height="64" viewBox="0 0 72 64" aria-hidden="true">'
+    +'<rect x="6" y="10" width="60" height="48" rx="8" fill="var(--surface2)" stroke="var(--line)" stroke-width="2"/>'
+    +'<path d="M6 24h60" stroke="var(--line)" stroke-width="2"/>'
+    +'<rect x="6" y="10" width="60" height="14" rx="8" fill="#1b3f6e"/>'
+    +'<circle cx="20" cy="17" r="3" fill="#f2a81d"/><circle cx="52" cy="17" r="3" fill="#f2a81d"/>'
+    +'<path d="M24 42l8 8 16-18" fill="none" stroke="#22a35c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+    +'</svg>'+esc(text)+'</div>';
+}
+function animateCounts(){
+  if(reducedMotion()) return;
+  app.querySelectorAll("[data-count]").forEach(function(el){
+    var target=Number(el.getAttribute("data-count"));
+    if(!isFinite(target)) return;
+    var t0=null, dur=850;
+    function step(ts){
+      if(!t0) t0=ts;
+      var k=Math.min(1,(ts-t0)/dur), ease=1-Math.pow(1-k,3);
+      el.textContent=Math.round(target*ease);
+      if(k<1 && el.isConnected) requestAnimationFrame(step);
+      else el.textContent=target;
+    }
+    requestAnimationFrame(step);
+  });
+}
+function confettiBurst(){
+  if(reducedMotion()) return;
+  var colors=["#f2a81d","#2b6cb0","#22a35c","#ffd98a","#1b3f6e"];
+  for(var i=0;i<70;i++){
+    var piece=document.createElement("div");
+    piece.className="confetti-piece";
+    var size=6+Math.random()*7;
+    piece.style.width=size+"px";
+    piece.style.height=(size*(0.4+Math.random()*0.9))+"px";
+    piece.style.left=(Math.random()*100)+"vw";
+    piece.style.background=colors[i%colors.length];
+    if(Math.random()<0.35) piece.style.borderRadius="50%";
+    document.body.appendChild(piece);
+    var drift=(Math.random()-0.5)*260, spin=(Math.random()-0.5)*900;
+    var anim=piece.animate([
+      {transform:"translate(0,-20px) rotate(0deg)",opacity:1},
+      {transform:"translate("+drift+"px,"+(window.innerHeight+60)+"px) rotate("+spin+"deg)",opacity:0.85}
+    ],{duration:1900+Math.random()*1400,delay:Math.random()*350,easing:"cubic-bezier(.2,.7,.4,1)",fill:"forwards"});
+    (function(p,a){ a.onfinish=function(){ p.remove(); }; })(piece,anim);
+  }
+}
+/* Gentle 3D tilt on leave/stat cards (fine pointers only). */
+document.addEventListener("mousemove",function(ev){
+  if(reducedMotion() || !window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+  var card=ev.target.closest ? ev.target.closest(".leave-card,.stat") : null;
+  app.querySelectorAll(".tilting").forEach(function(c){
+    if(c!==card){ c.classList.remove("tilting"); c.style.transform=""; }
+  });
+  if(!card) return;
+  var r=card.getBoundingClientRect();
+  var dx=(ev.clientX-r.left)/r.width-0.5, dy=(ev.clientY-r.top)/r.height-0.5;
+  card.classList.add("tilting");
+  card.style.transform="perspective(720px) translateY(-4px) rotateX("+(-dy*5).toFixed(2)
+    +"deg) rotateY("+(dx*6).toFixed(2)+"deg)";
+});
+document.documentElement.addEventListener("mouseleave",function(){
+  app.querySelectorAll(".tilting").forEach(function(c){
+    c.classList.remove("tilting"); c.style.transform="";
+  });
+},true);
+
 /* ================= Views ================= */
 var lastRenderedView = null; /* entrance animation plays once per view */
+var lastConfettiFlash = null;
 var enterTimer = null;
 function render(){
   renderSessionBox();
@@ -2968,6 +3311,12 @@ function render(){
   else if(view==="pending") renderPending();
   else if(view==="admin") renderAdmin();
   else renderEmployee();
+  if(viewChanged) animateCounts();
+  if(flash && flash.type==="ok" && flash!==lastConfettiFlash
+     && /Account created|Leave request sent|Profile submitted/.test(flash.text)){
+    lastConfettiFlash=flash;
+    confettiBurst();
+  }
   if(viewChanged){
     app.classList.remove("enter");
     void app.offsetWidth; /* restart the entrance animation for the new view */
@@ -3002,6 +3351,12 @@ function renderAuth(){
 
   app.innerHTML =
       '<div class="auth-box"><div class="card">'
+    + '<div class="auth-welcome"><div class="aw-icon" aria-hidden="true">'
+    + '<svg width="30" height="30" viewBox="0 0 72 64"><rect x="6" y="10" width="60" height="48" rx="8" fill="#fff"/>'
+    + '<path d="M6 18a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v6H6z" fill="#f2a81d"/>'
+    + '<path d="M24 42l8 8 16-18" fill="none" stroke="#177245" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+    + '<div><h2>'+(authTab==="login"?"Welcome back":"Join the team")+'</h2>'
+    + '<p>'+(authTab==="login"?"Log in to see your leave balance and requests.":"Create your account — admin approves it next.")+'</p></div></div>'
     + '<div class="tabs" role="tablist">'
     + '<button data-act="tab" data-tab="login" class="'+(authTab==="login"?"on":"")+'">Log in</button>'
     + '<button data-act="tab" data-tab="register" class="'+(authTab==="register"?"on":"")+'">Register</button></div>'
@@ -3040,6 +3395,12 @@ function renderPending(){
     + '<p class="muted" style="margin:4px 0 14px">ID: <b>'+esc(myProfile.employeeId||"")+'</b>'
     + (joiningText(myProfile)?' &nbsp;·&nbsp; '+esc(joiningText(myProfile)):"")+'</p>'
     + '<span class="badge pending">Waiting for admin approval</span>'
+    + '<div class="steps" aria-label="Approval progress">'
+    + '<div class="step done"><div class="dot">&#10003;</div><span>Account created</span></div>'
+    + '<div class="step-line done"></div>'
+    + '<div class="step now"><div class="dot">2</div><span>Admin approval</span></div>'
+    + '<div class="step-line"></div>'
+    + '<div class="step"><div class="dot">3</div><span>Start using leave</span></div></div>'
     + '<p class="muted" style="line-height:1.55">Your account is created. As soon as admin approves it, this page will open automatically — no need to log in again.</p>'
     + '<button class="btn ghost" data-act="logout">Log out</button>'
     + '</div></div>';
@@ -3050,13 +3411,15 @@ function renderEmployee(){
   app.innerHTML =
       flashHtml()
     + '<div class="grid">'
-    + '<section class="card"><div class="profile-head">'+avatarHtml(emp)
+    + '<section class="card profile-card"><div class="profile-head">'+avatarHtml(emp)
     + '<div><h2>'+esc(emp.name)+'</h2><div class="muted">ID: <b>'+esc(emp.id)+'</b>'
     + (emp.designation?' &nbsp;·&nbsp; '+esc(emp.designation):"")
     + (emp.department?' &nbsp;·&nbsp; '+esc(emp.department):"")
     + (joiningText(emp)?' &nbsp;·&nbsp; '+esc(joiningText(emp)):"")
-    + '</div>'+lastLeavePopHtml(emp)+'</div></div></section>'
+    + '</div>'+lastLeavePopHtml(emp)+'</div>'+ringHtml(emp)+'</div>'
+    + quickChipsHtml(emp)+'</section>'
     + leaveCardsHtml(emp)
+    + monthChartHtml(emp.records,"My leave month by month")
     + '<section class="card"><h3>Request leave</h3>'
     + '<p class="small muted" style="margin:0 0 14px">Your leave is added to Taken Leave only after an admin approves the request.</p>'
     + addLeaveFormHtml(emp.uid)+'</section>'
@@ -3242,15 +3605,18 @@ function renderAdmin(){
       flashHtml()
     + '<div class="grid">'
     + '<div class="stat-grid">'
-    + '<div class="stat"><b>'+approved.length+'</b><span>Employees</span></div>'
-    + '<div class="stat"><b>'+pending.length+'</b><span>Pending approval</span></div>'
-    + '<div class="stat"><b>'+totalTaken+'</b><span>Total leave days taken</span></div>'
+    + '<div class="stat"><b data-count="'+approved.length+'">'+approved.length+'</b><span>Employees</span></div>'
+    + '<div class="stat"><b data-count="'+pending.length+'">'+pending.length+'</b><span>Pending approval</span></div>'
+    + '<div class="stat"><b data-count="'+totalTaken+'">'+totalTaken+'</b><span>Total leave days taken</span></div>'
     + '<div class="stat"><b>'+admins.length+' / '+editors.length+' / '+viewers.length+'</b><span>Admin / Editor / Viewer</span></div></div>'
     + (role==="editor"
         ? '<section class="card"><p style="margin:0">You are an <b>Editor</b> — you can <b>approve or reject leave requests</b> below. Everything else is view-only.</p></section>'
         : role==="viewer"
           ? '<section class="card"><p style="margin:0">You are a <b>Viewer</b> — you can see everyone\'s leave here, but cannot change anything.</p></section>'
           : "")
+    + todayStripHtml(all)
+    + monthChartHtml(all.reduce(function(acc,e){return acc.concat(e.records||[]);},[]),
+        "Team leave month by month")
     + leaveRequestsHtml
     + (role==="admin" ? totalsAllHtml : "")
     + '<section class="card"><div class="toolbar">'
