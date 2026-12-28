@@ -3847,14 +3847,14 @@ function renderEmployee(){
     + '</div>'+lastLeavePopHtml(emp)+'</div>'+ringHtml(emp)+'</div>'
     + quickChipsHtml(emp)+'</section>'
     + leaveCardsHtml(emp)
-    + monthChartHtml(emp.records,"My leave month by month")
-    + holidayCalendarHtml()
     + '<section class="card"><h3>Request leave</h3>'
     + '<p class="small muted" style="margin:0 0 14px">Your leave is added to Taken Leave only after an admin approves the request.</p>'
     + addLeaveFormHtml(emp.uid)+'</section>'
     + '<section class="card"><h3>My leave history</h3>'
     + '<p class="small muted" style="margin:0 0 12px">When a leave is approved, use <b>Download form</b> beside it to get the filled GSEL leave application form.</p>'
     + recordsTableHtml(emp)+'</section>'
+    + monthChartHtml(emp.records,"My leave month by month")
+    + holidayCalendarHtml()
     + '</div>';
 }
 function roleSelectHtml(emp){
@@ -4046,9 +4046,6 @@ function renderAdmin(){
     + reminderCardHtml(currentUser ? empOf(currentUser.uid) : null,
         role==="viewer" ? 0 : leaveRequests.length)
     + todayStripHtml(all)
-    + monthChartHtml(all.reduce(function(acc,e){return acc.concat(e.records||[]);},[]),
-        "Team leave month by month")
-    + holidayCalendarHtml()
     + leaveRequestsHtml
     + (role==="admin" ? totalsAllHtml : "")
     + '<section class="card"><div class="toolbar">'
@@ -4069,6 +4066,9 @@ function renderAdmin(){
     + '<button class="btn small-btn" data-act="copy-rules">Copy Firestore rules</button>'
     + '<pre class="rules">'+esc(FIRESTORE_RULES)+'</pre>'
     + '</details></section>' : "")
+    + monthChartHtml(all.reduce(function(acc,e){return acc.concat(e.records||[]);},[]),
+        "Team leave month by month")
+    + holidayCalendarHtml()
     + '</div>';
 
   var search=document.getElementById("admin-search");
