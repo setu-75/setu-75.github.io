@@ -94,6 +94,7 @@
   .badge.pending{background:#fdf0d3;color:var(--amber-ink)}
   .badge.approved{background:var(--green-bg);color:var(--green)}
   .badge.admin{background:var(--amber);color:#10294d}
+  .badge.rejected{background:var(--red-bg);color:var(--red)}
   footer{max-width:1080px;margin:0 auto;padding:0 16px 26px;display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
   footer .made{font-weight:700;color:var(--ink)}
 
@@ -209,8 +210,10 @@
    2. Firebase console > Authentication > Settings > Authorised domains:
       add your GitHub Pages domain (e.g. setu-75.github.io) so Google
       sign-in works there. Employee ID + password login works without it.
-   Admin = the Google account below (the Firebase project owner). Admin
-   signs in with "Continue with Google" — no separate admin password. */
+   Main admin = the Google account below (the Firebase project owner), who
+   signs in with "Continue with Google". Any admin can promote any Employee
+   ID to admin from the Admin panel ("Make admin"); promoted admins log in
+   with their Employee ID + password and get full admin access. */
 var firebaseConfig = {
   apiKey: "AIzaSyDDhl0MZCWxHyD74IC8McvyAM82dUZy_D0",
   authDomain: "employee-leave-5b493.firebaseapp.com",
@@ -237,8 +240,9 @@ var FIRESTORE_RULES = [
 "      return /databases/$(database)/documents/employees/$(request.auth.uid);",
 "    }",
 "    function isAdmin() {",
-"      return adminEmail() && exists(myProfilePath())",
-"        && get(myProfilePath()).data.role == 'admin';",
+"      return signedIn() && exists(myProfilePath())",
+"        && get(myProfilePath()).data.role == 'admin'",
+"        && get(myProfilePath()).data.status == 'approved';",
 "    }",
 "    function isApproved(uid) {",
 "      return exists(/databases/$(database)/documents/employees/$(uid))",
@@ -261,16 +265,30 @@ var FIRESTORE_RULES = [
 "        || (adminEmail() && request.auth.uid == uid",
 "            && request.resource.data.role == 'admin'",
 "            && request.resource.data.status == 'approved');",
-"      allow update: if isAdmin()",
+"      allow update: if (isAdmin()",
+"          && !(resource.data.employeeId == 'ADMIN'",
+"               && resource.data.email == 'setusetur@gmail.com'",
+"               && !adminEmail()",
+"               && request.resource.data.diff(resource.data).affectedKeys()",
+"                    .hasAny(['role','status'])))",
 "        || (signedIn() && request.auth.uid == uid",
 "            && request.resource.data.diff(resource.data).affectedKeys()",
 "                 .hasOnly(['name','designation','department','photo','email','updatedAt']));",
-"      allow delete: if isAdmin();",
+"      allow delete: if isAdmin()",
+"        && !(resource.data.employeeId == 'ADMIN'",
+"             && resource.data.email == 'setusetur@gmail.com');",
 "      match /records/{rid} {",
 "        allow read: if isAdmin()",
 "          || (signedIn() && request.auth.uid == uid && isApproved(uid));",
-"        allow create, update, delete: if isAdmin()",
-"          || (signedIn() && request.auth.uid == uid && isApproved(uid));",
+"        allow create: if isAdmin()",
+"          || (signedIn() && request.auth.uid == uid && isApproved(uid)",
+"              && request.resource.data.status == 'pending'",
+"              && request.resource.data.employeeUid == uid);",
+"        allow update: if isAdmin();",
+"        allow delete: if isAdmin()",
+"          || (signedIn() && request.auth.uid == uid && isApproved(uid)",
+"              && resource.data.get('status', 'approved')",
+"                   in ['pending', 'rejected']);",
 "      }",
 "    }",
 "    match /{path=**}/records/{rid} {",
@@ -314,6 +332,11 @@ function avatarHtml(emp){
 }
 function idKey(id){ return String(id||"").trim().toLowerCase(); }
 function isAdminEmail(email){ return !!email && ADMIN_EMAILS.indexOf(String(email).toLowerCase()) > -1; }
+function isOwnerAdmin(emp){
+  return !!emp && emp.role==="admin"
+    && String(emp.id||emp.employeeId||"").toUpperCase()==="ADMIN"
+    && isAdminEmail(emp.email);
+}
 function loginEmailBase(key){
   return key.replace(/[^a-z0-9._-]/g,"-").replace(/^\.+|\.+$/g,"").slice(0,40) || "emp";
 }
@@ -336,10 +359,27 @@ function empOf(uid){
   e.opening = p.opening || {casual:0,sick:0,earn:0};
   return e;
 }
+function recordStatus(r){
+  return (r && (r.status==="pending" || r.status==="rejected")) ? r.status : "approved";
+}
 function takenOf(emp,type){
   var t = Number(emp.opening && emp.opening[type] || 0);
-  (emp.records||[]).forEach(function(r){ if(r.type===type) t += Number(r.days||0); });
+  (emp.records||[]).forEach(function(r){
+    if(r.type===type && recordStatus(r)==="approved") t += Number(r.days||0);
+  });
   return t;
+}
+function pendingOf(emp,type){
+  var t = 0;
+  (emp.records||[]).forEach(function(r){
+    if(r.type===type && recordStatus(r)==="pending") t += Number(r.days||0);
+  });
+  return t;
+}
+function statusBadgeHtml(r){
+  var st=recordStatus(r);
+  var label = st==="pending" ? "Pending approval" : st==="rejected" ? "Rejected" : "Approved";
+  return '<span class="badge '+(st==="pending"?"pending":st)+'">'+label+'</span>';
 }
 function remainOf(emp,type){ return TOTALS[type] - takenOf(emp,type); }
 function fmtDate(d){
@@ -447,27 +487,42 @@ function leaveCardsHtml(emp){
   }).join("")+'</div>';
 }
 function recordsTableHtml(emp){
-  var recs=(emp.records||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});
-  if(!recs.length) return '<div class="empty">No leave taken yet.</div>';
+  var recs=(emp.records||[]).slice().sort(function(a,b){
+    var pa=recordStatus(a)==="pending"?0:1, pb=recordStatus(b)==="pending"?0:1;
+    if(pa!==pb) return pa-pb;
+    return a.from<b.from?1:-1;
+  });
+  if(!recs.length) return '<div class="empty">No leave yet.</div>';
+  var viewerAdmin = myProfile && myProfile.role==="admin";
   var rows=recs.map(function(r){
+    var st=recordStatus(r), acts="";
+    if(viewerAdmin && st==="pending"){
+      acts='<button class="btn small-btn" data-act="approve-leave" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Approve</button> '
+        +'<button class="btn danger small-btn" data-act="reject-leave" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Reject</button>';
+    }else if(viewerAdmin || st!=="approved"){
+      acts='<button class="btn ghost small-btn" data-act="del-record" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">'
+        +(st==="pending" && !viewerAdmin ? "Cancel request" : "Delete")+'</button>';
+    }
     return '<tr><td data-l="Type"><b>'+esc(TYPE_LABEL[r.type]||r.type)+'</b></td>'
       +'<td data-l="From">'+fmtDate(r.from)+'</td><td data-l="To">'+fmtDate(r.to)+'</td>'
       +'<td data-l="Days"><b>'+esc(Number(r.days)||0)+'</b></td>'
       +'<td data-l="Reason">'+esc(r.reason||"—")+'</td>'
-      +'<td data-l=""><button class="btn ghost small-btn" data-act="del-record" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Delete</button></td></tr>';
+      +'<td data-l="Status">'+statusBadgeHtml(r)+'</td>'
+      +'<td data-l=""><div style="display:flex;gap:8px;flex-wrap:wrap">'+acts+'</div></td></tr>';
   }).join("");
-  return '<div class="table-scroll"><table class="responsive"><thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  return '<div class="table-scroll"><table class="responsive"><thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function addLeaveFormHtml(uid){
   var today=new Date().toISOString().slice(0,10);
-  return '<form data-form="add-leave" data-emp="'+esc(uid)+'"><div class="row2">'
+  var viewerAdmin = myProfile && myProfile.role==="admin";
+  return '<form data-form="add-leave" data-emp="'+esc(uid)+'" data-mode="'+(viewerAdmin?"admin":"request")+'"><div class="row2">'
     +'<label class="f"><span>Leave type</span><select name="type">'
     +'<option value="casual">Casual Leave</option><option value="sick">Sick Leave</option><option value="earn">Earn Leave</option></select></label>'
     +'<label class="f"><span>Reason (optional)</span><input type="text" name="reason" placeholder="e.g. Family work"></label></div>'
     +'<div class="row2"><label class="f"><span>From date</span><input type="date" name="from" value="'+today+'" required></label>'
     +'<label class="f"><span>To date</span><input type="date" name="to" value="'+today+'" required></label></div>'
     +'<p class="small muted" data-days-preview></p>'
-    +'<button class="btn amber" type="submit">Add taken leave</button></form>';
+    +'<button class="btn amber" type="submit">'+(viewerAdmin?"Add taken leave":"Send leave request")+'</button></form>';
 }
 function photoPickerHtml(slot, currentPhoto, name){
   var preview = cleanPhoto(currentPhoto)
@@ -482,13 +537,15 @@ function googleButtonHtml(){
   return '<div class="divider">or</div>'
     +'<button class="btn google" data-act="google" type="button"><span class="g">G</span> Continue with Google</button>';
 }
-function confirmBox(message, yesLabel, onYes){
+function confirmBox(message, yesLabel, onYes, yesClass){
   var back=document.createElement("div"); back.className="modal-back";
   back.innerHTML='<div class="modal" role="alertdialog" aria-modal="true"><p></p>'
     +'<div class="acts"><button class="btn ghost" data-m="no">Cancel</button>'
     +'<button class="btn danger" data-m="yes"></button></div></div>';
   back.querySelector("p").textContent=message;
-  back.querySelector('[data-m="yes"]').textContent=yesLabel||"Yes";
+  var yesBtn=back.querySelector('[data-m="yes"]');
+  yesBtn.textContent=yesLabel||"Yes";
+  yesBtn.className="btn "+(yesClass||"danger");
   back.addEventListener("click",function(ev){
     if(ev.target===back || ev.target.getAttribute("data-m")==="no") back.remove();
     else if(ev.target.getAttribute("data-m")==="yes"){ back.remove(); onYes(); }
@@ -545,7 +602,7 @@ function renderAuth(){
     + (authTab==="login" ? loginForm : registerForm)
     + googleButtonHtml()
     + '<div class="leave-pills"><span>Casual · 10 days</span><span>Sick · 14 days</span><span>Earn · 18 days</span></div>'
-    + '<div class="admin-note"><p class="small muted" style="margin:0">Admin only: use <b>Continue with Google</b> with the admin account — no password needed.</p></div>'
+    + '<div class="admin-note"><p class="small muted" style="margin:0">Admins log in with their Employee ID + password. Main admin: use <b>Continue with Google</b>.</p></div>'
     + '</div></div>';
 }
 function renderComplete(){
@@ -591,7 +648,9 @@ function renderEmployee(){
     + (emp.department?' &nbsp;·&nbsp; '+esc(emp.department):"")
     + '</div></div></div></section>'
     + leaveCardsHtml(emp)
-    + '<section class="card"><h3>Add taken leave</h3>'+addLeaveFormHtml(emp.uid)+'</section>'
+    + '<section class="card"><h3>Request leave</h3>'
+    + '<p class="small muted" style="margin:0 0 14px">Your leave is added to Taken Leave only after an admin approves the request.</p>'
+    + addLeaveFormHtml(emp.uid)+'</section>'
     + '<section class="card"><h3>My leave history</h3>'+recordsTableHtml(emp)+'</section>'
     + '<section class="card"><details class="settings"><summary>My profile &amp; password</summary>'
     + '<form data-form="edit-profile" data-emp="'+esc(emp.uid)+'" style="margin-top:14px">'
@@ -613,6 +672,11 @@ function renderEmployee(){
 }
 function empRowHtml(emp){
   var pending = emp.status!=="approved";
+  var pendingLeave=(emp.records||[]).filter(function(r){return recordStatus(r)==="pending";}).length;
+  var adminBtn = (currentUser && emp.uid===currentUser.uid) || isOwnerAdmin(emp) ? ""
+    : emp.role==="admin"
+      ? '<button class="btn ghost small-btn" data-act="remove-admin" data-emp="'+esc(emp.uid)+'">Remove admin</button>'
+      : '<button class="btn amber small-btn" data-act="make-admin" data-emp="'+esc(emp.uid)+'">Make admin</button>';
   var minis=["casual","sick","earn"].map(function(t){
     return '<span>'+TYPE_LABEL[t].replace(" Leave","")+' <b>'+remainOf(emp,t)+'</b>/'+TOTALS[t]+' left</span>';
   }).join("");
@@ -620,6 +684,7 @@ function empRowHtml(emp){
     +'<div class="emp-main"><b>'+esc(emp.name)+'</b> '
     +(emp.role==="admin"?'<span class="badge admin">ADMIN</span> '
       : pending?'<span class="badge pending">Pending approval</span>':'<span class="badge approved">Approved</span>')
+    +(pendingLeave?' <span class="badge pending">'+pendingLeave+' leave request'+(pendingLeave>1?"s":"")+'</span>':"")
     +'<div class="small muted">ID: '+esc(emp.id)
     +(emp.designation?' · '+esc(emp.designation):"")+(emp.department?' · '+esc(emp.department):"")
     +(emp.email?' · '+esc(emp.email):"")+'</div>'
@@ -627,8 +692,10 @@ function empRowHtml(emp){
     +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
     +(pending
       ? '<button class="btn small-btn" data-act="approve" data-emp="'+esc(emp.uid)+'">Approve</button>'
+        +adminBtn
         +'<button class="btn danger small-btn" data-act="reject" data-emp="'+esc(emp.uid)+'">Reject</button>'
-      : '<button class="btn ghost small-btn" data-act="toggle-detail" data-emp="'+esc(emp.uid)+'">'+(openDetailId===emp.uid?"Close":"Manage")+'</button>')
+      : '<button class="btn ghost small-btn" data-act="toggle-detail" data-emp="'+esc(emp.uid)+'">'+(openDetailId===emp.uid?"Close":"Manage")+'</button>'
+        +adminBtn)
     +'</div></div>';
   if(!pending && openDetailId===emp.uid) html += empDetailHtml(emp);
   return html;
@@ -645,13 +712,14 @@ function empDetailHtml(emp){
         return '<label class="f"><span>'+TYPE_LABEL[t]+' taken</span><input type="number" name="'+t+'" min="0" max="'+TOTALS[t]+'" value="'+Number(emp.opening&&emp.opening[t]||0)+'"></label>';
       }).join("")
     + '<button class="btn small-btn" type="submit">Save</button></div></form>'
-    + (isSelf || emp.role==="admin" ? "" :
+    + (isSelf || isOwnerAdmin(emp) ? "" :
         '<h4>Reset password</h4>'
       + '<form data-form="admin-reset" data-emp="'+esc(emp.uid)+'"><div class="inline-form">'
       + '<label class="f"><span>New password for '+esc(emp.name)+'</span><input type="password" name="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" required></label>'
       + '<button class="btn small-btn" type="submit">Set password</button></div>'
       + '<p class="small muted" style="margin:8px 0 0">Tell the employee this password. They log in with the same Employee ID ('+esc(emp.id)+') and the new password; the old password stops working.'
       + (emp.authProvider==="google" ? ' This employee signed in with Google — after reset they will log in with Employee ID + password instead.' : '')
+      + (emp.role==="admin" ? ' Admin access stays with the new password.' : '')
       + '</p></form>')
     + '<h4>Edit profile</h4>'
     + '<form data-form="edit-profile" data-emp="'+esc(emp.uid)+'">'
@@ -661,7 +729,17 @@ function empDetailHtml(emp){
     + '<div class="row2"><label class="f"><span>Department / Section</span><input type="text" name="department" value="'+esc(emp.department||"")+'"></label>'
     + '<label class="f"><span>Email (optional)</span><input type="email" name="email" value="'+esc(emp.email||"")+'"></label></div>'
     + '<button class="btn small-btn" type="submit">Save profile</button></form>'
-    + (isSelf ? "" :
+    + '<h4>Admin access</h4>'
+    + (isOwnerAdmin(emp)
+        ? '<p class="small muted" style="margin:0">This is the main admin account. Its admin access cannot be removed here.</p>'
+        : isSelf
+          ? '<p class="small muted" style="margin:0">You are an admin. You can approve accounts, edit everyone\'s leave, reset passwords and make other IDs admin.</p>'
+          : emp.role==="admin"
+            ? '<p class="small muted" style="margin:0 0 10px">'+esc(emp.name)+' is an admin and can edit everything, including other admins.</p>'
+              + '<button class="btn ghost small-btn" data-act="remove-admin" data-emp="'+esc(emp.uid)+'">Remove admin access</button>'
+            : '<p class="small muted" style="margin:0 0 10px">Make '+esc(emp.name)+' an admin? They will be able to approve accounts, edit everyone\'s leave, reset passwords and make other IDs admin.</p>'
+              + '<button class="btn amber small-btn" data-act="make-admin" data-emp="'+esc(emp.uid)+'">Make admin</button>')
+    + (isSelf || isOwnerAdmin(emp) ? "" :
         '<h4>Danger zone</h4>'
       + '<button class="btn danger small-btn" data-act="delete-emp" data-emp="'+esc(emp.uid)+'">Delete this employee</button>'
       + '<p class="small muted" style="margin:8px 0 0">Deletes the profile and all leave records. The person can register again, but will need approval again.</p>')
@@ -671,6 +749,7 @@ function renderAdmin(){
   var all=Object.keys(employeesMap).map(empOf).filter(Boolean);
   var approved=all.filter(function(e){return e.status==="approved";});
   var pending=all.filter(function(e){return e.status!=="approved";});
+  var admins=all.filter(function(e){return e.role==="admin";});
   var totalTaken=0;
   approved.forEach(function(e){ ["casual","sick","earn"].forEach(function(t){ totalTaken+=takenOf(e,t); }); });
   var q=adminSearch.trim().toLowerCase();
@@ -681,6 +760,36 @@ function renderAdmin(){
     if((a.status==="approved")!==(b.status==="approved")) return a.status==="approved"?1:-1;
     return String(a.name).localeCompare(String(b.name));
   });
+  var leaveRequests=[];
+  all.forEach(function(e){
+    (e.records||[]).forEach(function(r){
+      if(recordStatus(r)==="pending") leaveRequests.push({emp:e, rec:r});
+    });
+  });
+  leaveRequests.sort(function(a,b){ return a.rec.from<b.rec.from?-1:1; });
+  var leaveRequestsHtml =
+      '<section class="card"><h3>Leave requests'
+    + (leaveRequests.length?' <span class="badge pending">'+leaveRequests.length+' waiting</span>':"")
+    + '</h3>'
+    + (leaveRequests.length
+        ? leaveRequests.map(function(item){
+            var e=item.emp, r=item.rec;
+            return '<div class="emp-row">'+avatarHtml(e)
+              +'<div class="emp-main"><b>'+esc(e.name)+'</b> <span class="badge pending">Pending approval</span>'
+              +'<div class="small muted">ID: '+esc(e.id)
+              +(e.designation?' · '+esc(e.designation):"")+(e.department?' · '+esc(e.department):"")+'</div>'
+              +'<div style="margin-top:6px"><b>'+esc(TYPE_LABEL[r.type]||r.type)+'</b> · '
+              +fmtDate(r.from)+' to '+fmtDate(r.to)+' · <b>'+esc(Number(r.days)||0)+' day(s)</b>'
+              +(r.reason?' · '+esc(r.reason):"")
+              +'<div class="small muted" style="margin-top:4px">Remaining if approved: '
+              +(remainOf(e,r.type)-Number(r.days||0))+' day(s) of '+esc(TYPE_LABEL[r.type]||r.type)+'</div></div></div>'
+              +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+              +'<button class="btn small-btn" data-act="approve-leave" data-emp="'+esc(e.uid)+'" data-rid="'+esc(r.rid)+'">Approve</button>'
+              +'<button class="btn danger small-btn" data-act="reject-leave" data-emp="'+esc(e.uid)+'" data-rid="'+esc(r.rid)+'">Reject</button>'
+              +'</div></div>';
+          }).join("")
+        : '<div class="empty">No pending leave requests.</div>')
+    + '</section>';
 
   app.innerHTML =
       flashHtml()
@@ -689,7 +798,8 @@ function renderAdmin(){
     + '<div class="stat"><b>'+approved.length+'</b><span>Employees</span></div>'
     + '<div class="stat"><b>'+pending.length+'</b><span>Pending approval</span></div>'
     + '<div class="stat"><b>'+totalTaken+'</b><span>Total leave days taken</span></div>'
-    + '<div class="stat"><b>42</b><span>Leave days / person</span></div></div>'
+    + '<div class="stat"><b>'+admins.length+'</b><span>Admins</span></div></div>'
+    + leaveRequestsHtml
     + '<section class="card"><div class="toolbar">'
     + '<input type="search" id="admin-search" placeholder="Search by name, ID, designation…" value="'+esc(adminSearch)+'" aria-label="Search employees">'
     + '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>'
@@ -701,7 +811,7 @@ function renderAdmin(){
     + '</div></section>'
     + '<section class="card"><details class="settings"><summary>One-time security setup (admin)</summary>'
     + '<ol class="small">'
-    + '<li>Open <b>console.firebase.google.com</b> &gt; project <b>employee-leave-5b493</b> &gt; <b>Firestore Database</b> &gt; <b>Rules</b>. Replace everything with the rules below and click <b>Publish</b>. Until you do this, any signed-in user could read or change all data through the API.</li>'
+    + '<li>Open <b>console.firebase.google.com</b> &gt; project <b>employee-leave-5b493</b> &gt; <b>Firestore Database</b> &gt; <b>Rules</b>. Replace everything with the rules below and click <b>Publish</b>. Until you do this, any signed-in user could read or change all data through the API. Re-publish these rules whenever this page is updated — a newly made admin only gets full access with the latest rules.</li>'
     + '<li>For Google sign-in on GitHub Pages: <b>Authentication</b> &gt; <b>Settings</b> &gt; <b>Authorised domains</b> &gt; add your GitHub Pages domain (for example <b>setu-75.github.io</b>). Employee ID + password login works without this.</li>'
     + '</ol>'
     + '<button class="btn small-btn" data-act="copy-rules">Copy Firestore rules</button>'
@@ -876,6 +986,29 @@ document.addEventListener("click",function(ev){
         .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
     });
   }
+  else if(act==="make-admin"){
+    var e5=empOf(uid); if(!e5) return;
+    confirmBox("Make "+e5.name+" ("+e5.id+") an admin? They will be able to approve accounts, edit everyone's leave, reset passwords, delete employees and make other IDs admin. They log in with their own Employee ID and password.","Make admin",function(){
+      db.collection("employees").doc(uid).update({
+        role:"admin", status:"approved",
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ setFlash("ok", e5.name+" is now an admin. They log in with ID "+e5.id+" and their own password."); render(); })
+        .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+    },"amber");
+  }
+  else if(act==="remove-admin"){
+    var e6=empOf(uid); if(!e6) return;
+    if(uid===currentUser.uid || isOwnerAdmin(e6)){
+      setFlash("err","This admin access cannot be removed here."); render(); return;
+    }
+    confirmBox("Remove admin access from "+e6.name+" ("+e6.id+")? They will become a normal employee and only see their own leave.","Remove admin",function(){
+      db.collection("employees").doc(uid).update({
+        role:"employee",
+        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){ setFlash("ok", e6.name+" is no longer an admin."); render(); })
+        .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+    });
+  }
   else if(act==="toggle-detail"){ openDetailId = openDetailId===uid?null:uid; renderAdmin(); }
   else if(act==="delete-emp"){
     var e3=empOf(uid); if(!e3) return;
@@ -884,6 +1017,30 @@ document.addEventListener("click",function(ev){
         openDetailId=null; setFlash("ok","Employee deleted."); render();
       }).catch(function(err){ setFlash("err", friendlyError(err)); render(); });
     });
+  }
+  else if(act==="approve-leave" || act==="reject-leave"){
+    var e7=empOf(uid); if(!e7) return;
+    var rid2=btn.getAttribute("data-rid");
+    var rec=(e7.records||[]).filter(function(r){return r.rid===rid2;})[0];
+    if(!rec) return;
+    var decide=function(status){
+      db.collection("employees").doc(uid).collection("records").doc(rid2).update({
+        status:status, decidedBy:currentUser.uid,
+        decidedAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        setFlash("ok", status==="approved"
+          ? "Leave approved for "+e7.name+". "+rec.days+" day(s) added to Taken Leave."
+          : "Leave request rejected for "+e7.name+". Nothing was added to Taken Leave.");
+        render();
+      }).catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+    };
+    if(act==="reject-leave"){
+      confirmBox("Reject "+e7.name+"'s "+TYPE_LABEL[rec.type]+" request ("+fmtDate(rec.from)+" to "+fmtDate(rec.to)+", "+rec.days+" day(s))? Nothing will be added to Taken Leave.","Reject",function(){ decide("rejected"); });
+    }else if(Number(rec.days||0) > remainOf(e7,rec.type)){
+      confirmBox("Only "+remainOf(e7,rec.type)+" day(s) remain in "+TYPE_LABEL[rec.type]+" for "+e7.name+". Approve "+rec.days+" days anyway? The balance will go negative.","Approve anyway",function(){ decide("approved"); },"amber");
+    }else{
+      decide("approved");
+    }
   }
   else if(act==="del-record"){
     var rid=btn.getAttribute("data-rid");
@@ -898,7 +1055,7 @@ document.addEventListener("click",function(ev){
       return { employeeId:e.id, name:e.name, designation:e.designation, department:e.department,
         email:e.email, status:e.status, role:e.role, opening:e.opening,
         records:(e.records||[]).map(function(r){
-          return {type:r.type, from:r.from, to:r.to, days:r.days, reason:r.reason||""};
+          return {type:r.type, from:r.from, to:r.to, days:r.days, reason:r.reason||"", status:recordStatus(r)};
         }) };
     });
     var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(), employees:data},null,2)],{type:"application/json"});
@@ -938,7 +1095,11 @@ document.addEventListener("input",function(ev){
   if(!form) return;
   var from=form.from.value, to=form.to.value, out=form.querySelector("[data-days-preview]");
   if(from&&to){ var d=daysBetween(from,to);
-    out.textContent = d>0 ? d+" day(s) will be deducted from "+TYPE_LABEL[form.type.value]+"." : "To date must be on or after From date.";
+    out.textContent = d>0
+      ? d+" day(s) of "+TYPE_LABEL[form.type.value]+(form.getAttribute("data-mode")==="request"
+          ? " — added to Taken Leave only after admin approval."
+          : " will be deducted.")
+      : "To date must be on or after From date.";
   }
 });
 
@@ -1046,26 +1207,35 @@ document.addEventListener("submit",function(ev){
     var e=empOf(uid); if(!e) return;
     var type=get("type"), from=get("from"), to=get("to"), days=daysBetween(from,to);
     if(days<=0){ setFlash("err","To date must be on or after From date."); render(); return; }
+    var viewerAdmin = myProfile && myProfile.role==="admin";
     var doAdd=function(){
       busy(form,true);
       db.collection("employees").doc(uid).collection("records").add({
         employeeUid:uid, type:type, from:from, to:to, days:days, reason:get("reason"),
+        status: viewerAdmin ? "approved" : "pending",
         addedBy:currentUser.uid,
-        addedByRole:(myProfile && myProfile.role==="admin")?"admin":"employee",
+        addedByRole: viewerAdmin ? "admin" : "employee",
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       }).then(function(){
-        setFlash("ok", days+" day(s) of "+TYPE_LABEL[type]+" added. Remaining: "+(remainOf(e,type)-days)+" day(s).");
+        setFlash("ok", viewerAdmin
+          ? days+" day(s) of "+TYPE_LABEL[type]+" added. Remaining: "+(remainOf(e,type)-days)+" day(s)."
+          : "Leave request sent. "+days+" day(s) of "+TYPE_LABEL[type]+" will be added to Taken Leave only after an admin approves it.");
         render();
       }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
     };
-    if(days>remainOf(e,type)){
-      if(myProfile && myProfile.role==="admin"){
-        confirmBox("Only "+remainOf(e,type)+" day(s) remain in "+TYPE_LABEL[type]+". Add "+days+" days anyway? The balance will go negative.","Add anyway",doAdd);
-      }else{
-        setFlash("err","Not enough balance: only "+remainOf(e,type)+" day(s) remain in "+TYPE_LABEL[type]+".");
-        render();
+    if(viewerAdmin){
+      if(days>remainOf(e,type)){
+        confirmBox("Only "+remainOf(e,type)+" day(s) remain in "+TYPE_LABEL[type]+". Add "+days+" days anyway? The balance will go negative.","Add anyway",doAdd,"amber");
+        return;
       }
-      return;
+    }else{
+      var available = remainOf(e,type) - pendingOf(e,type);
+      if(days>available){
+        setFlash("err","Not enough balance: "+remainOf(e,type)+" day(s) remain in "+TYPE_LABEL[type]
+          +(pendingOf(e,type)>0 ? ", and "+pendingOf(e,type)+" day(s) are already waiting for approval." : "."));
+        render();
+        return;
+      }
     }
     doAdd();
   }
