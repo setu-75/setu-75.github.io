@@ -138,6 +138,13 @@
   .badge.pending{background:#fdf0d3;color:var(--amber-ink)}
   .badge.approved{background:var(--green-bg);color:var(--green)}
   .badge.admin{background:var(--amber);color:#10294d}
+  .badge.editor{background:var(--blue-bg);color:var(--navy2)}
+  .badge.viewer{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+  @media (prefers-color-scheme: dark){ .badge.editor{color:var(--amber)} }
+  select.role-select{
+    width:auto;min-height:38px;padding:7px 10px;border-radius:999px;
+    font-weight:700;font-size:13.5px;background:var(--surface2);cursor:pointer;
+  }
   .badge.rejected{background:var(--red-bg);color:var(--red)}
   footer{max-width:1080px;margin:0 auto;padding:0 16px 26px;display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
   footer .made{font-weight:700;color:var(--ink)}
@@ -301,9 +308,17 @@
       add your GitHub Pages domain (e.g. setu-75.github.io) so Google
       sign-in works there. Employee ID + password login works without it.
    Main admin = the Google account below (the Firebase project owner), who
-   signs in with "Continue with Google". Any admin can promote any Employee
-   ID to admin from the Admin panel ("Make admin"); promoted admins log in
-   with their Employee ID + password and get full admin access. */
+   signs in with "Continue with Google". Roles, set by an admin from the
+   panel's Access dropdown beside each employee:
+   - admin: full access (approve accounts, edit leave/totals, reset
+     passwords, delete employees, set roles).
+   - editor: can ONLY approve or reject leave requests (not their own);
+     everything else is view-only.
+   - viewer: can only view everyone and their leave; changes nothing.
+   - employee: sees and requests only their own leave.
+   Admin/editor/viewer log in with their Employee ID + password. Editor and
+   viewer access only works after the latest Firestore rules below are
+   published (Admin panel > One-time security setup). */
 var firebaseConfig = {
   apiKey: "AIzaSyDDhl0MZCWxHyD74IC8McvyAM82dUZy_D0",
   authDomain: "employee-leave-5b493.firebaseapp.com",
@@ -329,10 +344,15 @@ var FIRESTORE_RULES = [
 "    function myProfilePath() {",
 "      return /databases/$(database)/documents/employees/$(request.auth.uid);",
 "    }",
-"    function isAdmin() {",
+"    function hasRole(role) {",
 "      return signedIn() && exists(myProfilePath())",
-"        && get(myProfilePath()).data.role == 'admin'",
+"        && get(myProfilePath()).data.role == role",
 "        && get(myProfilePath()).data.status == 'approved';",
+"    }",
+"    function isAdmin() { return hasRole('admin'); }",
+"    function isEditor() { return hasRole('editor'); }",
+"    function canViewAll() {",
+"      return isAdmin() || isEditor() || hasRole('viewer');",
 "    }",
 "    function isApproved(uid) {",
 "      return exists(/databases/$(database)/documents/employees/$(uid))",
@@ -346,8 +366,8 @@ var FIRESTORE_RULES = [
 "        || (signedIn() && resource.data.uid == request.auth.uid);",
 "    }",
 "    match /employees/{uid} {",
-"      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);",
-"      allow list: if isAdmin();",
+"      allow get: if canViewAll() || (signedIn() && request.auth.uid == uid);",
+"      allow list: if canViewAll();",
 "      allow create: if isAdmin()",
 "        || (signedIn() && request.auth.uid == uid",
 "            && request.resource.data.role == 'employee'",
@@ -368,13 +388,19 @@ var FIRESTORE_RULES = [
 "        && !(resource.data.employeeId == 'ADMIN'",
 "             && resource.data.email == 'setusetur@gmail.com');",
 "      match /records/{rid} {",
-"        allow read: if isAdmin()",
+"        allow read: if canViewAll()",
 "          || (signedIn() && request.auth.uid == uid && isApproved(uid));",
 "        allow create: if isAdmin()",
 "          || (signedIn() && request.auth.uid == uid && isApproved(uid)",
 "              && request.resource.data.status == 'pending'",
 "              && request.resource.data.employeeUid == uid);",
-"        allow update: if isAdmin();",
+"        allow update: if isAdmin()",
+"          || (isEditor() && request.auth.uid != uid",
+"              && resource.data.get('status', 'approved') == 'pending'",
+"              && request.resource.data.status in ['approved', 'rejected']",
+"              && request.resource.data.decidedBy == request.auth.uid",
+"              && request.resource.data.diff(resource.data).affectedKeys()",
+"                   .hasOnly(['status','decidedBy','decidedAt']));",
 "        allow delete: if isAdmin()",
 "          || (signedIn() && request.auth.uid == uid && isApproved(uid)",
 "              && resource.data.get('status', 'approved')",
@@ -382,7 +408,7 @@ var FIRESTORE_RULES = [
 "      }",
 "    }",
 "    match /{path=**}/records/{rid} {",
-"      allow read: if isAdmin();",
+"      allow read: if canViewAll();",
 "    }",
 "  }",
 "}"
@@ -401,7 +427,7 @@ try{
 /* ================= State ================= */
 var currentUser = null;      /* Firebase Auth user */
 var myProfile = null;        /* employees/{my uid} data */
-var view = "loading";        /* loading | auth | complete | pending | employee | admin */
+var view = "loading";        /* loading | auth | complete | pending | employee | admin (panel: admin/editor/viewer) */
 var employeesMap = {};       /* uid -> profile (admin) */
 var recordsMap = {};         /* uid -> [records] */
 var authTab = "login";
@@ -425,6 +451,14 @@ function avatarHtml(emp){
 }
 function idKey(id){ return String(id||"").trim().toLowerCase(); }
 function isAdminEmail(email){ return !!email && ADMIN_EMAILS.indexOf(String(email).toLowerCase()) > -1; }
+function myRole(){ return myProfile ? (myProfile.role||"employee") : ""; }
+var ROLE_LABEL = { admin:"Admin", editor:"Editor", viewer:"Viewer", employee:"Employee" };
+function roleBadgeHtml(role){
+  if(role==="admin") return '<span class="badge admin">ADMIN</span>';
+  if(role==="editor") return '<span class="badge editor">EDITOR</span>';
+  if(role==="viewer") return '<span class="badge viewer">VIEWER</span>';
+  return "";
+}
 function isOwnerAdmin(emp){
   return !!emp && emp.role==="admin"
     && String(emp.id||emp.employeeId||"").toUpperCase()==="ADMIN"
@@ -2489,8 +2523,9 @@ function renderSessionBox(){
   if(menuBtn) menuBtn.hidden = !canUseMenu();
   if(!canUseMenu() && menuOpen) closeMenu(false);
   if(!currentUser || !myProfile){ box.innerHTML=""; return; }
-  var who = myProfile.role==="admin"
-    ? '<span class="badge admin">ADMIN</span><span>'+esc(myProfile.name||"")+'</span>'
+  var badge = roleBadgeHtml(myProfile.role);
+  var who = badge
+    ? badge+'<span>'+esc(myProfile.name||"")+'</span>'
     : avatarHtml(myProfile) + '<span>'+esc(myProfile.name||"")+'</span>';
   box.innerHTML = '<div class="who">'+who+'<button class="btn-logout" data-act="logout">Log out</button></div>';
 }
@@ -2538,7 +2573,7 @@ function openMenu(){
       '<div class="side-menu-head">'+avatarHtml(emp)
     + '<div class="sm-who"><b>'+esc(emp.name)+'</b>'
     + '<span class="small muted">ID: '+esc(emp.id)
-    + (myProfile.role==="admin"?' &nbsp;<span class="badge admin">ADMIN</span>':"")
+    + (roleBadgeHtml(myProfile.role)?' &nbsp;'+roleBadgeHtml(myProfile.role):"")
     + '</span></div>'
     + '<button type="button" class="menu-close" data-act="close-menu" aria-label="Close menu">&times;</button></div>'
     + '<div class="msg" id="menu-flash" role="alert"></div>'
@@ -2610,19 +2645,26 @@ function recordsTableHtml(emp){
     return a.from<b.from?1:-1;
   });
   if(!recs.length) return '<div class="empty">No leave yet.</div>';
-  var viewerAdmin = myProfile && myProfile.role==="admin";
+  var role=myRole();
+  var isSelf = !!(currentUser && emp.uid===currentUser.uid);
+  /* Admin decides any request; editor decides everyone's except their own;
+     viewer decides nothing. */
+  var canDecide = role==="admin" || (role==="editor" && !isSelf);
   var rows=recs.map(function(r){
     var st=recordStatus(r), acts="";
     if(st==="approved"){
       acts='<button class="btn amber small-btn" data-act="download-form" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'"'
         +' title="Download the filled GSEL leave application form for this approved leave">Download form</button>';
     }
-    if(viewerAdmin && st==="pending"){
+    if(canDecide && st==="pending"){
       acts='<button class="btn small-btn" data-act="approve-leave" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Approve</button> '
         +'<button class="btn danger small-btn" data-act="reject-leave" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Reject</button>';
-    }else if(viewerAdmin || st!=="approved"){
+    }else if(role==="admin" || (isSelf && view==="employee" && st!=="approved")){
       acts+=(acts?" ":"")+'<button class="btn ghost small-btn" data-act="del-record" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">'
-        +(st==="pending" && !viewerAdmin ? "Cancel request" : "Delete")+'</button>';
+        +(st==="pending" && role!=="admin" ? "Cancel request" : "Delete")+'</button>';
+    }
+    if(role==="editor" && isSelf && st==="pending"){
+      acts='<span class="small muted">Your own request — admin will decide</span>';
     }
     return '<tr><td data-l="Type"><b>'+esc(TYPE_LABEL[r.type]||r.type)+'</b></td>'
       +'<td data-l="From">'+fmtDate(r.from)+'</td><td data-l="To">'+fmtDate(r.to)+'</td>'
@@ -2665,7 +2707,7 @@ function googleButtonHtml(){
   return '<div class="divider">or</div>'
     +'<button class="btn google" data-act="google" type="button"><span class="g">G</span> Continue with Google</button>';
 }
-function confirmBox(message, yesLabel, onYes, yesClass){
+function confirmBox(message, yesLabel, onYes, yesClass, onCancel){
   var back=document.createElement("div"); back.className="modal-back";
   back.innerHTML='<div class="modal" role="alertdialog" aria-modal="true"><p></p>'
     +'<div class="acts"><button class="btn ghost" data-m="no">Cancel</button>'
@@ -2675,7 +2717,7 @@ function confirmBox(message, yesLabel, onYes, yesClass){
   yesBtn.textContent=yesLabel||"Yes";
   yesBtn.className="btn "+(yesClass||"danger");
   back.addEventListener("click",function(ev){
-    if(ev.target===back || ev.target.getAttribute("data-m")==="no") back.remove();
+    if(ev.target===back || ev.target.getAttribute("data-m")==="no"){ back.remove(); if(onCancel) onCancel(); }
     else if(ev.target.getAttribute("data-m")==="yes"){ back.remove(); onYes(); }
   });
   document.body.appendChild(back);
@@ -2731,7 +2773,7 @@ function renderAuth(){
     + (authTab==="login" ? loginForm : registerForm)
     + googleButtonHtml()
     + '<div class="leave-pills"><span>Casual · 10 days</span><span>Sick · 14 days</span><span>Earn · 18 days</span></div>'
-    + '<div class="admin-note"><p class="small muted" style="margin:0">Admins log in with their Employee ID + password. Main admin: use <b>Continue with Google</b>.</p></div>'
+    + '<div class="admin-note"><p class="small muted" style="margin:0">Admin, Editor and Viewer log in with their Employee ID + password. Main admin: use <b>Continue with Google</b>.</p></div>'
     + '</div></div>';
 }
 function renderComplete(){
@@ -2787,20 +2829,29 @@ function renderEmployee(){
     + recordsTableHtml(emp)+'</section>'
     + '</div>';
 }
+function roleSelectHtml(emp){
+  /* Admin-only Access dropdown: Employee / Editor / Viewer / Admin.
+     Not shown for yourself or the main admin account. */
+  if(myRole()!=="admin" || (currentUser && emp.uid===currentUser.uid) || isOwnerAdmin(emp)) return "";
+  var cur = ROLE_LABEL[emp.role] ? emp.role : "employee";
+  return '<label class="small muted" style="display:inline-flex;align-items:center;gap:6px">Access'
+    + '<select class="role-select" data-role-select data-emp="'+esc(emp.uid)+'" aria-label="Access role for '+esc(emp.name)+'">'
+    + ["employee","editor","viewer","admin"].map(function(r){
+        return '<option value="'+r+'"'+(cur===r?" selected":"")+'>'+ROLE_LABEL[r]+'</option>';
+      }).join("")
+    + '</select></label>';
+}
 function empRowHtml(emp){
+  var role=myRole();
   var pending = emp.status!=="approved";
   var pendingLeave=(emp.records||[]).filter(function(r){return recordStatus(r)==="pending";}).length;
-  var adminBtn = (currentUser && emp.uid===currentUser.uid) || isOwnerAdmin(emp) ? ""
-    : emp.role==="admin"
-      ? '<button class="btn ghost small-btn" data-act="remove-admin" data-emp="'+esc(emp.uid)+'">Remove admin</button>'
-      : '<button class="btn amber small-btn" data-act="make-admin" data-emp="'+esc(emp.uid)+'">Make admin</button>';
   var minis=["casual","sick","earn"].map(function(t){
     return '<span>'+TYPE_LABEL[t].replace(" Leave","")+' <b>'+remainOf(emp,t)+'</b>/'+totalOf(emp,t)+' left</span>';
   }).join("");
   var html='<div class="emp-row">'+avatarHtml(emp)
     +'<div class="emp-main"><b>'+esc(emp.name)+'</b> '
-    +(emp.role==="admin"?'<span class="badge admin">ADMIN</span> '
-      : pending?'<span class="badge pending">Pending approval</span>':'<span class="badge approved">Approved</span>')
+    +(roleBadgeHtml(emp.role) ? roleBadgeHtml(emp.role)+' ' : "")
+    +(pending?'<span class="badge pending">Pending approval</span>':'<span class="badge approved">Approved</span>')
     +(pendingLeave?' <span class="badge pending">'+pendingLeave+' leave request'+(pendingLeave>1?"s":"")+'</span>':"")
     +'<div class="small muted">ID: '+esc(emp.id)
     +(emp.designation?' · '+esc(emp.designation):"")+(emp.department?' · '+esc(emp.department):"")
@@ -2808,19 +2859,34 @@ function empRowHtml(emp){
     +(emp.email?' · '+esc(emp.email):"")+'</div>'
     +'<div class="mini-balances" style="margin-top:8px">'+minis+'</div>'
     +lastLeavePopHtml(emp)+'</div>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-    +(pending
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+    +(pending && role==="admin"
       ? '<button class="btn small-btn" data-act="approve" data-emp="'+esc(emp.uid)+'">Approve</button>'
-        +adminBtn
+        +roleSelectHtml(emp)
         +'<button class="btn danger small-btn" data-act="reject" data-emp="'+esc(emp.uid)+'">Reject</button>'
-      : '<button class="btn ghost small-btn" data-act="toggle-detail" data-emp="'+esc(emp.uid)+'">'+(openDetailId===emp.uid?"Close":"Manage")+'</button>'
-        +adminBtn)
+      : pending
+        ? '<span class="small muted">Waiting for admin approval</span>'
+        : '<button class="btn ghost small-btn" data-act="toggle-detail" data-emp="'+esc(emp.uid)+'">'+(openDetailId===emp.uid?"Close":(role==="admin"?"Manage":"View"))+'</button>'
+          +roleSelectHtml(emp))
     +'</div></div>';
   if(!pending && openDetailId===emp.uid) html += empDetailHtml(emp);
   return html;
 }
 function empDetailHtml(emp){
   var isSelf = emp.uid===currentUser.uid;
+  if(myRole()!=="admin"){
+    /* Editor / Viewer detail: view-only, except the editor's Approve/Reject
+       buttons inside the leave history. */
+    return '<div class="detail">'
+      + leaveCardsHtml(emp)
+      + '<h4>Leave history</h4>'+recordsTableHtml(emp)
+      + '<p class="small muted" style="margin:12px 0 0">'
+      + (myRole()==="editor"
+          ? 'You are an <b>Editor</b>: you can approve or reject leave requests. Everything else here is view-only.'
+          : 'You are a <b>Viewer</b>: you can see everything here, but cannot change anything.')
+      + (isSelf ? ' Your own profile and password are in the top-left menu.' : '')
+      + '</p></div>';
+  }
   return '<div class="detail">'
     + leaveCardsHtml(emp)
     + '<h4>Total leave for '+esc(emp.name)+' (admin only)</h4>'
@@ -2844,7 +2910,7 @@ function empDetailHtml(emp){
       + '<button class="btn small-btn" type="submit">Set password</button></div>'
       + '<p class="small muted" style="margin:8px 0 0">Tell the employee this password. They log in with the same Employee ID ('+esc(emp.id)+') and the new password; the old password stops working.'
       + (emp.authProvider==="google" ? ' This employee signed in with Google — after reset they will log in with Employee ID + password instead.' : '')
-      + (emp.role==="admin" ? ' Admin access stays with the new password.' : '')
+      + (ROLE_LABEL[emp.role] && emp.role!=="employee" ? ' '+ROLE_LABEL[emp.role]+' access stays with the new password.' : '')
       + '</p></form>')
     + '<h4>Edit profile</h4>'
     + '<form data-form="edit-profile" data-emp="'+esc(emp.uid)+'">'
@@ -2855,16 +2921,17 @@ function empDetailHtml(emp){
     + '<label class="f"><span>Email (optional)</span><input type="email" name="email" value="'+esc(emp.email||"")+'"></label></div>'
     + '<label class="f"><span>Joining date</span><input type="date" name="joiningDate" max="'+new Date().toISOString().slice(0,10)+'" value="'+esc(joiningDateOf(emp))+'"></label>'
     + '<button class="btn small-btn" type="submit">Save profile</button></form>'
-    + '<h4>Admin access</h4>'
+    + '<h4>Access role</h4>'
     + (isOwnerAdmin(emp)
-        ? '<p class="small muted" style="margin:0">This is the main admin account. Its admin access cannot be removed here.</p>'
+        ? '<p class="small muted" style="margin:0">This is the main admin account. Its access cannot be changed here.</p>'
         : isSelf
-          ? '<p class="small muted" style="margin:0">You are an admin. You can approve accounts, edit everyone\'s leave, reset passwords and make other IDs admin.</p>'
-          : emp.role==="admin"
-            ? '<p class="small muted" style="margin:0 0 10px">'+esc(emp.name)+' is an admin and can edit everything, including other admins.</p>'
-              + '<button class="btn ghost small-btn" data-act="remove-admin" data-emp="'+esc(emp.uid)+'">Remove admin access</button>'
-            : '<p class="small muted" style="margin:0 0 10px">Make '+esc(emp.name)+' an admin? They will be able to approve accounts, edit everyone\'s leave, reset passwords and make other IDs admin.</p>'
-              + '<button class="btn amber small-btn" data-act="make-admin" data-emp="'+esc(emp.uid)+'">Make admin</button>')
+          ? '<p class="small muted" style="margin:0">You are an admin. You can approve accounts, edit everyone\'s leave, reset passwords and set Editor / Viewer / Admin access for other IDs.</p>'
+          : '<p class="small muted" style="margin:0 0 10px"><b>Employee</b> sees only their own leave. '
+            + '<b>Editor</b> can only approve or reject leave requests (not their own) — everything else view-only. '
+            + '<b>Viewer</b> can only view everyone\'s leave, changes nothing. '
+            + '<b>Admin</b> can edit everything, including other admins. '
+            + esc(emp.name)+' logs in with ID '+esc(emp.id)+' and their own password.</p>'
+            + roleSelectHtml(emp))
     + (isSelf || isOwnerAdmin(emp) ? "" :
         '<h4>Danger zone</h4>'
       + '<button class="btn danger small-btn" data-act="delete-emp" data-emp="'+esc(emp.uid)+'">Delete this employee</button>'
@@ -2872,10 +2939,13 @@ function empDetailHtml(emp){
     + '</div>';
 }
 function renderAdmin(){
+  var role=myRole();
   var all=Object.keys(employeesMap).map(empOf).filter(Boolean);
   var approved=all.filter(function(e){return e.status==="approved";});
   var pending=all.filter(function(e){return e.status!=="approved";});
   var admins=all.filter(function(e){return e.role==="admin";});
+  var editors=all.filter(function(e){return e.role==="editor";});
+  var viewers=all.filter(function(e){return e.role==="viewer";});
   var totalTaken=0;
   approved.forEach(function(e){ ["casual","sick","earn"].forEach(function(t){ totalTaken+=takenOf(e,t); }); });
   var q=adminSearch.trim().toLowerCase();
@@ -2911,8 +2981,12 @@ function renderAdmin(){
               +(remainOf(e,r.type)-Number(r.days||0))+' day(s) of '+esc(TYPE_LABEL[r.type]||r.type)+'</div>'
               +lastLeavePopHtml(e)+'</div></div>'
               +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-              +'<button class="btn small-btn" data-act="approve-leave" data-emp="'+esc(e.uid)+'" data-rid="'+esc(r.rid)+'">Approve</button>'
-              +'<button class="btn danger small-btn" data-act="reject-leave" data-emp="'+esc(e.uid)+'" data-rid="'+esc(r.rid)+'">Reject</button>'
+              +(role==="viewer"
+                  ? '<span class="small muted">View only</span>'
+                  : role==="editor" && currentUser && e.uid===currentUser.uid
+                    ? '<span class="small muted">Your own request — admin will decide</span>'
+                    : '<button class="btn small-btn" data-act="approve-leave" data-emp="'+esc(e.uid)+'" data-rid="'+esc(r.rid)+'">Approve</button>'
+                      +'<button class="btn danger small-btn" data-act="reject-leave" data-emp="'+esc(e.uid)+'" data-rid="'+esc(r.rid)+'">Reject</button>')
               +'</div></div>';
           }).join("")
         : '<div class="empty">No pending leave requests.</div>')
@@ -2935,26 +3009,31 @@ function renderAdmin(){
     + '<div class="stat"><b>'+approved.length+'</b><span>Employees</span></div>'
     + '<div class="stat"><b>'+pending.length+'</b><span>Pending approval</span></div>'
     + '<div class="stat"><b>'+totalTaken+'</b><span>Total leave days taken</span></div>'
-    + '<div class="stat"><b>'+admins.length+'</b><span>Admins</span></div></div>'
+    + '<div class="stat"><b>'+admins.length+' / '+editors.length+' / '+viewers.length+'</b><span>Admin / Editor / Viewer</span></div></div>'
+    + (role==="editor"
+        ? '<section class="card"><p style="margin:0">You are an <b>Editor</b> — you can <b>approve or reject leave requests</b> below. Everything else is view-only.</p></section>'
+        : role==="viewer"
+          ? '<section class="card"><p style="margin:0">You are a <b>Viewer</b> — you can see everyone\'s leave here, but cannot change anything.</p></section>'
+          : "")
     + leaveRequestsHtml
-    + totalsAllHtml
+    + (role==="admin" ? totalsAllHtml : "")
     + '<section class="card"><div class="toolbar">'
     + '<input type="search" id="admin-search" placeholder="Search by name, ID, designation…" value="'+esc(adminSearch)+'" aria-label="Search employees">'
-    + '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>'
+    + (role==="admin" ? '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>' : "")
     + '</div>'
     + (pending.length?'<p class="small" style="margin:14px 0 0"><span class="badge pending">'+pending.length+' account(s) waiting for approval</span></p>':"")
     + '<div style="margin-top:8px">'
     + (shown.length ? shown.map(empRowHtml).join("")
         : '<div class="empty">'+(all.length?"No employee matches your search.":"No employees yet. Ask employees to register, then approve them here.")+'</div>')
     + '</div></section>'
-    + '<section class="card"><details class="settings"><summary>One-time security setup (admin)</summary>'
+    + (role==="admin" ? '<section class="card"><details class="settings"><summary>One-time security setup (admin)</summary>'
     + '<ol class="small">'
-    + '<li>Open <b>console.firebase.google.com</b> &gt; project <b>employee-leave-5b493</b> &gt; <b>Firestore Database</b> &gt; <b>Rules</b>. Replace everything with the rules below and click <b>Publish</b>. Until you do this, any signed-in user could read or change all data through the API. Re-publish these rules whenever this page is updated — a newly made admin only gets full access with the latest rules.</li>'
+    + '<li>Open <b>console.firebase.google.com</b> &gt; project <b>employee-leave-5b493</b> &gt; <b>Firestore Database</b> &gt; <b>Rules</b>. Replace everything with the rules below and click <b>Publish</b>. Until you do this, any signed-in user could read or change all data through the API. Re-publish these rules whenever this page is updated — Editor and Viewer access only works with the latest rules.</li>'
     + '<li>For Google sign-in on GitHub Pages: <b>Authentication</b> &gt; <b>Settings</b> &gt; <b>Authorised domains</b> &gt; add your GitHub Pages domain (for example <b>setu-75.github.io</b>). Employee ID + password login works without this.</li>'
     + '</ol>'
     + '<button class="btn small-btn" data-act="copy-rules">Copy Firestore rules</button>'
     + '<pre class="rules">'+esc(FIRESTORE_RULES)+'</pre>'
-    + '</details></section>'
+    + '</details></section>' : "")
     + '</div>';
 
   var search=document.getElementById("admin-search");
@@ -3001,7 +3080,8 @@ function routeByProfile(){
     if(creatingProfile || adminBootstrapping){ view="loading"; render(); return; }
     view="complete"; render(); return;
   }
-  if(myProfile.role==="admin"){
+  if(myProfile.role==="admin"
+      || ((myProfile.role==="editor" || myProfile.role==="viewer") && myProfile.status==="approved")){
     if(view!=="admin"){ view="admin"; stopListeners(); listenProfile(); listenAdminData(); }
     render();
   }else if(myProfile.status==="approved"){
@@ -3100,6 +3180,11 @@ document.addEventListener("click",function(ev){
   var btn=ev.target.closest("[data-act]");
   if(!btn) return;
   var act=btn.getAttribute("data-act"), uid=btn.getAttribute("data-emp");
+  /* Role guards (the buttons are also hidden; Firestore rules enforce this
+     on the server side too). */
+  if(["approve","reject","delete-emp","export","copy-rules"].indexOf(act)>-1 && myRole()!=="admin") return;
+  if((act==="approve-leave" || act==="reject-leave") && myRole()!=="admin" && myRole()!=="editor") return;
+  if(act==="del-record" && myRole()!=="admin" && !(currentUser && uid===currentUser.uid)) return;
   if(act==="open-menu"){ openMenu(); }
   else if(act==="close-menu"){ closeMenu(true); }
   else if(act==="tab"){ authTab=btn.getAttribute("data-tab"); flash=null; renderAuth(); }
@@ -3129,29 +3214,6 @@ document.addEventListener("click",function(ev){
         .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
     });
   }
-  else if(act==="make-admin"){
-    var e5=empOf(uid); if(!e5) return;
-    confirmBox("Make "+e5.name+" ("+e5.id+") an admin? They will be able to approve accounts, edit everyone's leave, reset passwords, delete employees and make other IDs admin. They log in with their own Employee ID and password.","Make admin",function(){
-      db.collection("employees").doc(uid).update({
-        role:"admin", status:"approved",
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){ setFlash("ok", e5.name+" is now an admin. They log in with ID "+e5.id+" and their own password."); render(); })
-        .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
-    },"amber");
-  }
-  else if(act==="remove-admin"){
-    var e6=empOf(uid); if(!e6) return;
-    if(uid===currentUser.uid || isOwnerAdmin(e6)){
-      setFlash("err","This admin access cannot be removed here."); render(); return;
-    }
-    confirmBox("Remove admin access from "+e6.name+" ("+e6.id+")? They will become a normal employee and only see their own leave.","Remove admin",function(){
-      db.collection("employees").doc(uid).update({
-        role:"employee",
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){ setFlash("ok", e6.name+" is no longer an admin."); render(); })
-        .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
-    });
-  }
   else if(act==="toggle-detail"){ openDetailId = openDetailId===uid?null:uid; renderAdmin(); }
   else if(act==="last-leave"){
     var e8=empOf(uid); if(e8) showLastLeavePopup(e8);
@@ -3171,6 +3233,9 @@ document.addEventListener("click",function(ev){
     });
   }
   else if(act==="approve-leave" || act==="reject-leave"){
+    if(myRole()==="editor" && currentUser && uid===currentUser.uid){
+      setFlash("err","You cannot approve or reject your own leave request. Admin will decide it."); render(); return;
+    }
     var e7=empOf(uid); if(!e7) return;
     var rid2=btn.getAttribute("data-rid");
     var rec=(e7.records||[]).filter(function(r){return r.rid===rid2;})[0];
@@ -3236,6 +3301,33 @@ document.addEventListener("keydown",function(ev){
 });
 
 document.addEventListener("change",function(ev){
+  var sel=ev.target.closest("[data-role-select]");
+  if(sel){
+    var uid2=sel.getAttribute("data-emp"), newRole=sel.value;
+    var e9=empOf(uid2);
+    if(!e9 || myRole()!=="admin" || !ROLE_LABEL[newRole]){ render(); return; }
+    var curRole = ROLE_LABEL[e9.role] ? e9.role : "employee";
+    if(curRole===newRole) return;
+    var what = {
+      employee: "They will see and request only their own leave.",
+      editor: "They will be able to ONLY approve or reject leave requests (not their own). Everything else will be view-only.",
+      viewer: "They will be able to ONLY view everyone\'s leave. They cannot change anything.",
+      admin: "They will be able to approve accounts, edit everyone\'s leave, reset passwords, delete employees and set access roles."
+    }[newRole];
+    confirmBox("Make "+e9.name+" ("+e9.id+") "+ROLE_LABEL[newRole]+"? "+what
+      +" They log in with their own Employee ID and password.",
+      "Make "+ROLE_LABEL[newRole], function(){
+        db.collection("employees").doc(uid2).update({
+          role:newRole,
+          status: newRole!=="employee" ? "approved" : (e9.status||"approved"),
+          updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){
+          setFlash("ok", e9.name+" is now "+ROLE_LABEL[newRole]+". They log in with ID "+e9.id+" and their own password.");
+          render();
+        }).catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+      }, "amber", function(){ render(); });
+    return;
+  }
   var input=ev.target.closest("[data-photo-input]");
   if(!input) return;
   var slot=input.getAttribute("data-photo-input");
@@ -3266,6 +3358,9 @@ document.addEventListener("submit",function(ev){
   if(!form) return;
   ev.preventDefault();
   var kind=form.getAttribute("data-form"), uid=form.getAttribute("data-emp");
+  if(["totals","totals-all","opening","admin-reset"].indexOf(kind)>-1 && myRole()!=="admin") return;
+  if(kind==="add-leave" && !(myRole()==="admin" || (myRole()==="employee" && currentUser && uid===currentUser.uid))) return;
+  if(kind==="edit-profile" && !(myRole()==="admin" || (currentUser && uid===currentUser.uid))) return;
   var fd=new FormData(form);
   var get=function(k){ return String(fd.get(k)||"").trim(); };
   flash=null;
