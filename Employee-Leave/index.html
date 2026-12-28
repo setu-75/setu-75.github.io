@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Employee Leave — Global Steel and Engineering LTD.</title>
+<style>
+  :root{
+    --bg:#eef2f7; --surface:#ffffff; --surface2:#f4f7fb; --ink:#14243c; --muted:#5b6b82;
+    --line:#d7e0ec; --navy:#10294d; --navy2:#1b3f6e; --amber:#f2a81d; --amber-ink:#7a5200;
+    --green:#177245; --green-bg:#e2f3e9; --red:#b3261e; --red-bg:#fbe9e7;
+    --blue-bg:#e3edfb; --shadow:0 10px 30px rgba(16,41,77,.12); --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1524; --surface:#122036; --surface2:#16283f; --ink:#e8eff8; --muted:#9db0c7;
+      --line:#24395a; --navy:#0d1f3a; --navy2:#1b3f6e; --amber:#f2a81d; --amber-ink:#ffd27a;
+      --green:#5fd598; --green-bg:#123524; --red:#ff9d97; --red-bg:#3d1a17;
+      --blue-bg:#17325a; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+
+  header.top{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);
+    color:#fff; padding:22px 0 20px; margin-bottom:22px;
+    border-bottom:4px solid var(--amber);
+  }
+  .top-inner{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo-mark{
+    width:54px;height:54px;flex:0 0 54px;border-radius:14px;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;color:#10294d;
+    font-weight:800;font-size:22px;letter-spacing:.5px;
+  }
+  .top h1{margin:0;font-size:clamp(19px,4.5vw,27px);line-height:1.2}
+  .top p{margin:3px 0 0;color:#c9d8ee;font-size:14px}
+  .top .spacer{flex:1}
+  .who{display:flex;align-items:center;gap:10px;font-size:14px}
+  .who .avatar{width:40px;height:40px;font-size:16px}
+  .btn-logout{
+    background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.45);
+    border-radius:999px;padding:9px 18px;min-height:40px;font-weight:600;
+  }
+  .btn-logout:hover{background:rgba(255,255,255,.22)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .card h2{margin:0 0 6px;font-size:20px}
+  .card h3{margin:0 0 10px;font-size:16px}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .grid{display:grid;gap:16px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:0;border-radius:999px;padding:11px 22px;min-height:44px;
+    background:var(--navy2);color:#fff;font-weight:700;font-size:15px;
+  }
+  .btn:hover{filter:brightness(1.12)}
+  .btn.amber{background:var(--amber);color:#10294d}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .btn.danger{background:var(--red);color:#fff}
+  .btn.small-btn{padding:7px 14px;min-height:38px;font-size:13.5px}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  .btn.google{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);width:100%}
+  .btn.google .g{font-weight:800;font-size:18px;color:#4285f4}
+  .divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:13px}
+  .divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+  label.f{display:block;margin:0 0 14px;font-weight:600;font-size:14px}
+  label.f span{display:block;margin-bottom:6px}
+  input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],input[type=search],select,textarea{
+    width:100%;padding:11px 13px;min-height:44px;border:1.5px solid var(--line);
+    border-radius:10px;background:var(--surface);font-size:15px;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px;border-color:transparent}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.row2{grid-template-columns:1fr}}
+  .msg{border-radius:10px;padding:11px 14px;font-size:14px;margin:0 0 14px;display:none;line-height:1.45}
+  .msg.err{display:block;background:var(--red-bg);color:var(--red)}
+  .msg.ok{display:block;background:var(--green-bg);color:var(--green)}
+  .avatar{
+    border-radius:50%;object-fit:cover;background:var(--navy2);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto;
+  }
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .badge.pending{background:#fdf0d3;color:var(--amber-ink)}
+  .badge.approved{background:var(--green-bg);color:var(--green)}
+  .badge.admin{background:var(--amber);color:#10294d}
+  footer{max-width:1080px;margin:0 auto;padding:0 16px 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+  footer .made{font-weight:700;color:var(--ink)}
+
+  .auth-box{max-width:460px;margin:8px auto 0}
+  .tabs{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:20px}
+  .tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px;min-height:42px;font-weight:700;color:var(--muted)}
+  .tabs button.on{background:var(--navy2);color:#fff}
+  .photo-pick{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .photo-pick .avatar{width:72px;height:72px;font-size:26px}
+  .leave-pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0 4px}
+  .leave-pills span{background:var(--blue-bg);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+  .admin-note{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);text-align:center}
+  .loading{text-align:center;padding:44px 20px;color:var(--muted)}
+  .pending-box{text-align:center}
+  .pending-box .avatar{width:84px;height:84px;font-size:32px;border:3px solid var(--amber)}
+
+  .profile-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .profile-head .avatar{width:84px;height:84px;font-size:32px;border:3px solid var(--amber)}
+  .profile-head h2{margin:0;font-size:23px}
+  .leave-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:760px){.leave-grid{grid-template-columns:1fr}}
+  .leave-card{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--navy2);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .leave-card.casual{border-top-color:#2b6cb0}.leave-card.sick{border-top-color:#b3261e}.leave-card.earn{border-top-color:#177245}
+  .leave-card h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}
+  .leave-card h3 .total{color:var(--muted);font-size:13px;font-weight:600}
+  .leave-nums{display:flex;gap:10px;text-align:center}
+  .leave-nums>div{flex:1;background:var(--surface2);border-radius:12px;padding:10px 4px}
+  .leave-nums b{display:block;font-size:24px;line-height:1.1}
+  .leave-nums span{font-size:12px;color:var(--muted);font-weight:600}
+  .leave-nums .remain b{color:var(--green)}
+  .bar{height:9px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;background:var(--amber);border-radius:999px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  .table-scroll{overflow-x:auto}
+  @media(max-width:640px){
+    table.responsive thead{display:none}
+    table.responsive tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+    table.responsive td{display:flex;justify-content:space-between;gap:16px;border:0;padding:5px 0}
+    table.responsive td::before{content:attr(data-l);color:var(--muted);font-weight:600}
+  }
+  .empty{text-align:center;color:var(--muted);padding:26px 10px}
+  .emp-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .emp-row:last-child{border-bottom:0}
+  .emp-row .avatar{width:52px;height:52px;font-size:20px}
+  .emp-main{flex:1;min-width:170px}
+  .emp-main b{font-size:16px}
+  .mini-balances{display:flex;gap:8px;flex-wrap:wrap}
+  .mini-balances span{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:600}
+  .mini-balances b{font-size:14px}
+  .detail{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:4px 0 14px}
+  .detail h4{margin:16px 0 8px;font-size:14px}
+  .detail h4:first-child{margin-top:0}
+  .inline-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .inline-form label.f{margin:0;flex:1;min-width:130px}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:760px){.stat-grid{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;text-align:center}
+  .stat b{display:block;font-size:28px}
+  .stat span{color:var(--muted);font-size:13px;font-weight:600}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .toolbar input[type=search]{flex:1;min-width:180px;width:auto}
+  details.settings summary{cursor:pointer;font-weight:700;padding:6px 0;min-height:36px}
+  details.settings ol{line-height:1.6;padding-left:20px}
+  pre.rules{background:var(--navy);color:#dbe7f7;border-radius:12px;padding:14px;font-size:11.5px;line-height:1.5;overflow-x:auto;white-space:pre}
+  .modal-back{position:fixed;inset:0;background:rgba(8,20,38,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .modal{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);max-width:420px;width:100%;padding:22px}
+  .modal p{margin:0 0 18px;line-height:1.5}
+  .modal .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  @media print{
+    header.top{border-bottom:2px solid #000}
+    .no-print{display:none!important}
+    body{background:#fff}
+    .card,.leave-card,.stat{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="logo-mark" aria-hidden="true">GS</div>
+    <div>
+      <h1>Global Steel and Engineering LTD.</h1>
+      <p>Employee Leave Management</p>
+    </div>
+    <div class="spacer"></div>
+    <div id="session-box"></div>
+  </div>
+</header>
+
+<main class="wrap" id="app" aria-live="polite"></main>
+
+<footer>
+  <span>Accounts and leave data are saved in Firebase — the same login works on every phone.</span>
+  <span class="made">Made by Setu</span>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* ================= Firebase =================
+   Single-file site: publish this HTML on GitHub Pages (or Firebase Hosting).
+   One-time setup for the owner (also shown in the Admin panel):
+   1. Firebase console > Firestore Database > Rules: paste the rules from the
+      Admin panel and Publish. Until then any signed-in user can read/write
+      all data through the API.
+   2. Firebase console > Authentication > Settings > Authorised domains:
+      add your GitHub Pages domain (e.g. setu-75.github.io) so Google
+      sign-in works there. Employee ID + password login works without it.
+   Admin = the Google account below (the Firebase project owner). Admin
+   signs in with "Continue with Google" — no separate admin password. */
+var firebaseConfig = {
+  apiKey: "AIzaSyDDhl0MZCWxHyD74IC8McvyAM82dUZy_D0",
+  authDomain: "employee-leave-5b493.firebaseapp.com",
+  projectId: "employee-leave-5b493",
+  storageBucket: "employee-leave-5b493.firebasestorage.app",
+  messagingSenderId: "301154796270",
+  appId: "1:301154796270:web:64a9776502d071d7a569ff"
+};
+var ADMIN_EMAILS = ["setusetur@gmail.com"];
+var TOTALS = { casual: 10, sick: 14, earn: 18 };
+var TYPE_LABEL = { casual: "Casual Leave", sick: "Sick Leave", earn: "Earn Leave" };
+var LOGIN_DOMAIN = "gsel-employee.app"; /* synthetic login emails: employees log in with Employee ID, no real email needed */
+
+var FIRESTORE_RULES = [
+"rules_version = '2';",
+"service cloud.firestore {",
+"  match /databases/{database}/documents {",
+"    function signedIn() { return request.auth != null; }",
+"    function adminEmail() {",
+"      return signedIn() && request.auth.token.email == 'setusetur@gmail.com'",
+"        && request.auth.token.email_verified == true;",
+"    }",
+"    function myProfilePath() {",
+"      return /databases/$(database)/documents/employees/$(request.auth.uid);",
+"    }",
+"    function isAdmin() {",
+"      return adminEmail() && exists(myProfilePath())",
+"        && get(myProfilePath()).data.role == 'admin';",
+"    }",
+"    function isApproved(uid) {",
+"      return exists(/databases/$(database)/documents/employees/$(uid))",
+"        && get(/databases/$(database)/documents/employees/$(uid)).data.status == 'approved';",
+"    }",
+"    match /employeeIds/{key} {",
+"      allow get: if true;",
+"      allow list: if false;",
+"      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;",
+"      allow update, delete: if isAdmin()",
+"        || (signedIn() && resource.data.uid == request.auth.uid);",
+"    }",
+"    match /employees/{uid} {",
+"      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);",
+"      allow list: if isAdmin();",
+"      allow create: if isAdmin()",
+"        || (signedIn() && request.auth.uid == uid",
+"            && request.resource.data.role == 'employee'",
+"            && request.resource.data.status == 'pending')",
+"        || (adminEmail() && request.auth.uid == uid",
+"            && request.resource.data.role == 'admin'",
+"            && request.resource.data.status == 'approved');",
+"      allow update: if isAdmin()",
+"        || (signedIn() && request.auth.uid == uid",
+"            && request.resource.data.diff(resource.data).affectedKeys()",
+"                 .hasOnly(['name','designation','department','photo','email','updatedAt']));",
+"      allow delete: if isAdmin();",
+"      match /records/{rid} {",
+"        allow read: if isAdmin()",
+"          || (signedIn() && request.auth.uid == uid && isApproved(uid));",
+"        allow create, update, delete: if isAdmin()",
+"          || (signedIn() && request.auth.uid == uid && isApproved(uid));",
+"      }",
+"    }",
+"    match /{path=**}/records/{rid} {",
+"      allow read: if isAdmin();",
+"    }",
+"  }",
+"}"
+].join("\n");
+
+var app = document.getElementById("app");
+var auth = null, db = null;
+try{
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+}catch(e){ /* handled in boot */ }
+
+/* ================= State ================= */
+var currentUser = null;      /* Firebase Auth user */
+var myProfile = null;        /* employees/{my uid} data */
+var view = "loading";        /* loading | auth | complete | pending | employee | admin */
+var employeesMap = {};       /* uid -> profile (admin) */
+var recordsMap = {};         /* uid -> [records] */
+var authTab = "login";
+var photoSlots = {};
+var openDetailId = null;     /* uid */
+var adminSearch = "";
+var flash = null;            /* {type:"err"|"ok", text} */
+var creatingProfile = false; /* suppress complete-profile view while register writes finish */
+var adminBootstrapping = false;
+var unsubs = [];
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function initials(name){ var p=String(name||"?").trim().split(/\s+/); return ((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase(); }
+function cleanPhoto(p){
+  return (typeof p==="string" && /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(p)) ? p : "";
+}
+function avatarHtml(emp){
+  if(emp && cleanPhoto(emp.photo)) return '<img class="avatar" src="'+esc(cleanPhoto(emp.photo))+'" alt="Photo of '+esc(emp.name)+'">';
+  return '<span class="avatar" aria-hidden="true">'+esc(initials(emp?emp.name:"?"))+'</span>';
+}
+function idKey(id){ return String(id||"").trim().toLowerCase(); }
+function isAdminEmail(email){ return !!email && ADMIN_EMAILS.indexOf(String(email).toLowerCase()) > -1; }
+function loginEmailBase(key){
+  return key.replace(/[^a-z0-9._-]/g,"-").replace(/^\.+|\.+$/g,"").slice(0,40) || "emp";
+}
+/* Deterministic login email so Employee ID login needs no database lookup.
+   Admin password reset recreates the account with a randomised email; login
+   then falls back to the employeeIds lookup (public get in the tightened
+   Firestore rules). */
+function deterministicLoginEmail(key){ return loginEmailBase(key) + "@" + LOGIN_DOMAIN; }
+function makeLoginEmail(key){
+  return loginEmailBase(key) + "." + Math.random().toString(36).slice(2,8) + "@" + LOGIN_DOMAIN;
+}
+function empOf(uid){
+  var p = (view==="admin" ? employeesMap[uid] : (myProfile && myProfile.uid===uid ? myProfile : employeesMap[uid]));
+  if(!p) return null;
+  var e = {};
+  for(var k in p) e[k] = p[k];
+  e.uid = uid;
+  e.id = p.employeeId || "";
+  e.records = recordsMap[uid] || [];
+  e.opening = p.opening || {casual:0,sick:0,earn:0};
+  return e;
+}
+function takenOf(emp,type){
+  var t = Number(emp.opening && emp.opening[type] || 0);
+  (emp.records||[]).forEach(function(r){ if(r.type===type) t += Number(r.days||0); });
+  return t;
+}
+function remainOf(emp,type){ return TOTALS[type] - takenOf(emp,type); }
+function fmtDate(d){
+  if(!d) return "—";
+  var p = String(d).split("-"); if(p.length!==3) return esc(d);
+  var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return Number(p[2])+" "+months[Number(p[1])-1]+" "+p[0];
+}
+function daysBetween(from,to){
+  var a=new Date(from+"T00:00:00"), b=new Date(to+"T00:00:00");
+  if(isNaN(a)||isNaN(b)) return 0;
+  return Math.round((b-a)/86400000)+1;
+}
+function setFlash(type,text){ flash = {type:type, text:text}; }
+function flashHtml(){
+  return '<div class="msg '+(flash?flash.type:"")+'" id="flash" role="alert">'+(flash?esc(flash.text):"")+'</div>';
+}
+function friendlyError(err){
+  var code = err && err.code || "";
+  var map = {
+    "auth/invalid-credential": "Wrong Employee ID or password. Please check and try again.",
+    "auth/user-not-found": "No account found. Please register first.",
+    "auth/wrong-password": "Wrong password. Please try again, or ask admin to reset it.",
+    "auth/email-already-in-use": "This account already exists. Try logging in instead.",
+    "auth/weak-password": "Password is too weak — use at least 6 characters.",
+    "auth/invalid-email": "That Employee ID cannot be used. Use letters, numbers, - or _.",
+    "auth/network-request-failed": "Network problem. Check your internet and try again.",
+    "auth/too-many-requests": "Too many tries. Wait a few minutes and try again.",
+    "auth/unauthorized-domain": "Google sign-in is not allowed on this website address yet. Admin: add this domain in Firebase console > Authentication > Settings > Authorised domains. Employee ID + password login still works.",
+    "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
+    "auth/popup-blocked": "The browser blocked the Google sign-in popup. Allow popups for this site and try again.",
+    "auth/account-exists-with-different-credential": "An account with this email already exists with a password. Log in with Employee ID + password.",
+    "auth/requires-recent-login": "For safety, log out and log in again, then change the password.",
+    "permission-denied": "Permission denied by the database rules. Admin: publish the Firestore rules from the Admin panel setup section."
+  };
+  return map[code] || (err && err.message) || "Something went wrong. Please try again.";
+}
+
+/* Photo: shrink to max 320px JPEG data URL so the Firestore document stays small */
+function shrinkImage(img, cb){
+  var max=320, scale=Math.min(1, max/Math.max(img.width,img.height));
+  var c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(img.width*scale)); c.height=Math.max(1,Math.round(img.height*scale));
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  cb(c.toDataURL("image/jpeg",0.85));
+}
+function readPhoto(file, cb){
+  if(!file){ cb(""); return; }
+  var reader = new FileReader();
+  reader.onload = function(){
+    var img = new Image();
+    img.onload = function(){ shrinkImage(img, cb); };
+    img.onerror = function(){ cb(""); };
+    img.src = reader.result;
+  };
+  reader.onerror = function(){ cb(""); };
+  reader.readAsDataURL(file);
+}
+function photoFromUrl(url, cb){
+  if(!url){ cb(""); return; }
+  var img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = function(){ try{ shrinkImage(img, cb); }catch(e){ cb(""); } };
+  img.onerror = function(){ cb(""); };
+  img.src = url;
+}
+
+/* ================= Shared UI pieces ================= */
+function renderSessionBox(){
+  var box=document.getElementById("session-box");
+  if(!currentUser || !myProfile){ box.innerHTML=""; return; }
+  var who = myProfile.role==="admin"
+    ? '<span class="badge admin">ADMIN</span><span>'+esc(myProfile.name||"")+'</span>'
+    : avatarHtml(myProfile) + '<span>'+esc(myProfile.name||"")+'</span>';
+  box.innerHTML = '<div class="who">'+who+'<button class="btn-logout" data-act="logout">Log out</button></div>';
+}
+function leaveCardsHtml(emp){
+  return '<div class="leave-grid">'+["casual","sick","earn"].map(function(t){
+    var taken=takenOf(emp,t), remain=TOTALS[t]-taken;
+    var pct=Math.min(100, Math.max(0, taken/TOTALS[t]*100));
+    return '<section class="leave-card '+t+'"><h3>'+TYPE_LABEL[t]+'<span class="total">Total '+TOTALS[t]+' days</span></h3>'
+      +'<div class="leave-nums">'
+      +'<div><b>'+TOTALS[t]+'</b><span>Total</span></div>'
+      +'<div><b>'+taken+'</b><span>Taken</span></div>'
+      +'<div class="remain"><b>'+remain+'</b><span>Remaining</span></div>'
+      +'</div><div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></section>';
+  }).join("")+'</div>';
+}
+function recordsTableHtml(emp){
+  var recs=(emp.records||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});
+  if(!recs.length) return '<div class="empty">No leave taken yet.</div>';
+  var rows=recs.map(function(r){
+    return '<tr><td data-l="Type"><b>'+esc(TYPE_LABEL[r.type]||r.type)+'</b></td>'
+      +'<td data-l="From">'+fmtDate(r.from)+'</td><td data-l="To">'+fmtDate(r.to)+'</td>'
+      +'<td data-l="Days"><b>'+esc(Number(r.days)||0)+'</b></td>'
+      +'<td data-l="Reason">'+esc(r.reason||"—")+'</td>'
+      +'<td data-l=""><button class="btn ghost small-btn" data-act="del-record" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Delete</button></td></tr>';
+  }).join("");
+  return '<div class="table-scroll"><table class="responsive"><thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+function addLeaveFormHtml(uid){
+  var today=new Date().toISOString().slice(0,10);
+  return '<form data-form="add-leave" data-emp="'+esc(uid)+'"><div class="row2">'
+    +'<label class="f"><span>Leave type</span><select name="type">'
+    +'<option value="casual">Casual Leave</option><option value="sick">Sick Leave</option><option value="earn">Earn Leave</option></select></label>'
+    +'<label class="f"><span>Reason (optional)</span><input type="text" name="reason" placeholder="e.g. Family work"></label></div>'
+    +'<div class="row2"><label class="f"><span>From date</span><input type="date" name="from" value="'+today+'" required></label>'
+    +'<label class="f"><span>To date</span><input type="date" name="to" value="'+today+'" required></label></div>'
+    +'<p class="small muted" data-days-preview></p>'
+    +'<button class="btn amber" type="submit">Add taken leave</button></form>';
+}
+function photoPickerHtml(slot, currentPhoto, name){
+  var preview = cleanPhoto(currentPhoto)
+    ? '<img class="avatar" src="'+esc(cleanPhoto(currentPhoto))+'" alt="Profile photo preview">'
+    : '<span class="avatar" aria-hidden="true">'+esc(initials(name||"?"))+'</span>';
+  return '<div class="photo-pick"><span data-photo-preview="'+slot+'">'+preview+'</span>'
+    +'<div><label class="btn ghost small-btn" style="cursor:pointer">Choose profile photo'
+    +'<input type="file" accept="image/*" data-photo-input="'+slot+'" hidden></label>'
+    +'<div class="small muted" style="margin-top:6px">Optional. Shown beside the name.</div></div></div>';
+}
+function googleButtonHtml(){
+  return '<div class="divider">or</div>'
+    +'<button class="btn google" data-act="google" type="button"><span class="g">G</span> Continue with Google</button>';
+}
+function confirmBox(message, yesLabel, onYes){
+  var back=document.createElement("div"); back.className="modal-back";
+  back.innerHTML='<div class="modal" role="alertdialog" aria-modal="true"><p></p>'
+    +'<div class="acts"><button class="btn ghost" data-m="no">Cancel</button>'
+    +'<button class="btn danger" data-m="yes"></button></div></div>';
+  back.querySelector("p").textContent=message;
+  back.querySelector('[data-m="yes"]').textContent=yesLabel||"Yes";
+  back.addEventListener("click",function(ev){
+    if(ev.target===back || ev.target.getAttribute("data-m")==="no") back.remove();
+    else if(ev.target.getAttribute("data-m")==="yes"){ back.remove(); onYes(); }
+  });
+  document.body.appendChild(back);
+  back.querySelector('[data-m="no"]').focus();
+}
+function busy(form, on){
+  var btn=form.querySelector('button[type="submit"]');
+  if(!btn) return;
+  if(on){ btn.disabled=true; btn.setAttribute("data-label",btn.textContent); btn.textContent="Please wait…"; }
+  else{ btn.disabled=false; btn.textContent=btn.getAttribute("data-label")||btn.textContent; }
+}
+
+/* ================= Views ================= */
+function render(){
+  renderSessionBox();
+  if(view==="loading") renderLoading();
+  else if(view==="auth") renderAuth();
+  else if(view==="complete") renderComplete();
+  else if(view==="pending") renderPending();
+  else if(view==="admin") renderAdmin();
+  else renderEmployee();
+}
+function renderLoading(){
+  app.innerHTML='<div class="auth-box"><div class="card loading">Loading…</div></div>';
+}
+function renderAuth(){
+  var loginForm =
+      '<form data-form="login">'
+    + '<label class="f"><span>Employee ID</span><input type="text" name="id" autocomplete="username" placeholder="Your employee ID" required></label>'
+    + '<label class="f"><span>Password</span><input type="password" name="password" autocomplete="current-password" placeholder="Your password" required></label>'
+    + '<button class="btn" type="submit" style="width:100%">Log in</button>'
+    + '<p class="small muted" style="text-align:center;margin:12px 0 0">Forgot your password? Ask admin to reset it.</p></form>';
+  var registerForm =
+      '<form data-form="register">'
+    + photoPickerHtml("register", photoSlots.register||"", "")
+    + '<label class="f"><span>Full name</span><input type="text" name="name" autocomplete="name" placeholder="e.g. Md. Rahim Uddin" required></label>'
+    + '<div class="row2"><label class="f"><span>Employee ID</span><input type="text" name="id" placeholder="e.g. GSEL-1024" required></label>'
+    + '<label class="f"><span>Designation</span><input type="text" name="designation" placeholder="e.g. Executive"></label></div>'
+    + '<div class="row2"><label class="f"><span>Department / Section</span><input type="text" name="department" placeholder="e.g. Production Planning"></label>'
+    + '<label class="f"><span>Email (optional)</span><input type="email" name="email" autocomplete="email" placeholder="For contact only"></label></div>'
+    + '<div class="row2"><label class="f"><span>Password</span><input type="password" name="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required></label>'
+    + '<label class="f"><span>Confirm password</span><input type="password" name="confirm" autocomplete="new-password" required></label></div>'
+    + '<button class="btn amber" type="submit" style="width:100%">Create account</button>'
+    + '<p class="small muted" style="text-align:center;margin:12px 0 0">After registering, admin approval is needed before you can use the account.</p></form>';
+
+  app.innerHTML =
+      '<div class="auth-box"><div class="card">'
+    + '<div class="tabs" role="tablist">'
+    + '<button data-act="tab" data-tab="login" class="'+(authTab==="login"?"on":"")+'">Log in</button>'
+    + '<button data-act="tab" data-tab="register" class="'+(authTab==="register"?"on":"")+'">Register</button></div>'
+    + flashHtml()
+    + (authTab==="login" ? loginForm : registerForm)
+    + googleButtonHtml()
+    + '<div class="leave-pills"><span>Casual · 10 days</span><span>Sick · 14 days</span><span>Earn · 18 days</span></div>'
+    + '<div class="admin-note"><p class="small muted" style="margin:0">Admin only: use <b>Continue with Google</b> with the admin account — no password needed.</p></div>'
+    + '</div></div>';
+}
+function renderComplete(){
+  var name = currentUser.displayName || "";
+  app.innerHTML =
+      '<div class="auth-box"><div class="card">'
+    + '<h2>Complete your profile</h2>'
+    + '<p class="muted small" style="margin:0 0 16px">You signed in with Google'+(currentUser.email?' ('+esc(currentUser.email)+')':'')
+    + '. Add your employee details — admin approval is needed after this.</p>'
+    + flashHtml()
+    + '<form data-form="complete">'
+    + photoPickerHtml("complete", photoSlots.complete!==undefined?photoSlots.complete:"", name)
+    + '<label class="f"><span>Full name</span><input type="text" name="name" value="'+esc(name)+'" required></label>'
+    + '<div class="row2"><label class="f"><span>Employee ID</span><input type="text" name="id" placeholder="e.g. GSEL-1024" required></label>'
+    + '<label class="f"><span>Designation</span><input type="text" name="designation" placeholder="e.g. Executive"></label></div>'
+    + '<label class="f"><span>Department / Section</span><input type="text" name="department" placeholder="e.g. Production Planning"></label>'
+    + '<button class="btn amber" type="submit" style="width:100%">Submit for approval</button></form>'
+    + '<p style="text-align:center;margin:16px 0 0"><button class="btn ghost small-btn" data-act="logout">Log out</button></p>'
+    + '</div></div>';
+}
+function renderPending(){
+  app.innerHTML =
+      '<div class="auth-box"><div class="card pending-box">'
+    + flashHtml()
+    + avatarHtml(myProfile)
+    + '<h2 style="margin-top:14px">'+esc(myProfile.name||"")+'</h2>'
+    + '<p class="muted" style="margin:4px 0 14px">ID: <b>'+esc(myProfile.employeeId||"")+'</b></p>'
+    + '<span class="badge pending">Waiting for admin approval</span>'
+    + '<p class="muted" style="line-height:1.55">Your account is created. As soon as admin approves it, this page will open automatically — no need to log in again.</p>'
+    + '<button class="btn ghost" data-act="logout">Log out</button>'
+    + '</div></div>';
+}
+function renderEmployee(){
+  var emp=empOf(currentUser.uid);
+  if(!emp){ renderLoading(); return; }
+  var isGoogle = emp.authProvider==="google";
+  app.innerHTML =
+      flashHtml()
+    + '<div class="grid">'
+    + '<section class="card"><div class="profile-head">'+avatarHtml(emp)
+    + '<div><h2>'+esc(emp.name)+'</h2><div class="muted">ID: <b>'+esc(emp.id)+'</b>'
+    + (emp.designation?' &nbsp;·&nbsp; '+esc(emp.designation):"")
+    + (emp.department?' &nbsp;·&nbsp; '+esc(emp.department):"")
+    + '</div></div></div></section>'
+    + leaveCardsHtml(emp)
+    + '<section class="card"><h3>Add taken leave</h3>'+addLeaveFormHtml(emp.uid)+'</section>'
+    + '<section class="card"><h3>My leave history</h3>'+recordsTableHtml(emp)+'</section>'
+    + '<section class="card"><details class="settings"><summary>My profile &amp; password</summary>'
+    + '<form data-form="edit-profile" data-emp="'+esc(emp.uid)+'" style="margin-top:14px">'
+    + photoPickerHtml("profile", photoSlots.profile!==undefined?photoSlots.profile:emp.photo, emp.name)
+    + '<div class="row2"><label class="f"><span>Full name</span><input type="text" name="name" value="'+esc(emp.name)+'" required></label>'
+    + '<label class="f"><span>Designation</span><input type="text" name="designation" value="'+esc(emp.designation||"")+'"></label></div>'
+    + '<div class="row2"><label class="f"><span>Department / Section</span><input type="text" name="department" value="'+esc(emp.department||"")+'"></label>'
+    + '<label class="f"><span>Email (optional)</span><input type="email" name="email" value="'+esc(emp.email||"")+'"></label></div>'
+    + '<button class="btn" type="submit">Save profile</button></form>'
+    + (isGoogle
+        ? '<p class="small muted" style="margin-top:18px">You sign in with Google, so there is no password to change here.</p>'
+        : '<form data-form="change-password" style="margin-top:22px">'
+          + '<label class="f"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>'
+          + '<div class="row2"><label class="f"><span>New password</span><input type="password" name="password" minlength="6" autocomplete="new-password" required></label>'
+          + '<label class="f"><span>Confirm new password</span><input type="password" name="confirm" autocomplete="new-password" required></label></div>'
+          + '<button class="btn ghost" type="submit">Change password</button></form>')
+    + '</details></section>'
+    + '</div>';
+}
+function empRowHtml(emp){
+  var pending = emp.status!=="approved";
+  var minis=["casual","sick","earn"].map(function(t){
+    return '<span>'+TYPE_LABEL[t].replace(" Leave","")+' <b>'+remainOf(emp,t)+'</b>/'+TOTALS[t]+' left</span>';
+  }).join("");
+  var html='<div class="emp-row">'+avatarHtml(emp)
+    +'<div class="emp-main"><b>'+esc(emp.name)+'</b> '
+    +(emp.role==="admin"?'<span class="badge admin">ADMIN</span> '
+      : pending?'<span class="badge pending">Pending approval</span>':'<span class="badge approved">Approved</span>')
+    +'<div class="small muted">ID: '+esc(emp.id)
+    +(emp.designation?' · '+esc(emp.designation):"")+(emp.department?' · '+esc(emp.department):"")
+    +(emp.email?' · '+esc(emp.email):"")+'</div>'
+    +'<div class="mini-balances" style="margin-top:8px">'+minis+'</div></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    +(pending
+      ? '<button class="btn small-btn" data-act="approve" data-emp="'+esc(emp.uid)+'">Approve</button>'
+        +'<button class="btn danger small-btn" data-act="reject" data-emp="'+esc(emp.uid)+'">Reject</button>'
+      : '<button class="btn ghost small-btn" data-act="toggle-detail" data-emp="'+esc(emp.uid)+'">'+(openDetailId===emp.uid?"Close":"Manage")+'</button>')
+    +'</div></div>';
+  if(!pending && openDetailId===emp.uid) html += empDetailHtml(emp);
+  return html;
+}
+function empDetailHtml(emp){
+  var isSelf = emp.uid===currentUser.uid;
+  return '<div class="detail">'
+    + leaveCardsHtml(emp)
+    + '<h4>Add taken leave for '+esc(emp.name)+'</h4>'+addLeaveFormHtml(emp.uid)
+    + '<h4>Leave history</h4>'+recordsTableHtml(emp)
+    + '<h4>Opening taken leave (before this system)</h4>'
+    + '<form data-form="opening" data-emp="'+esc(emp.uid)+'"><div class="inline-form">'
+    + ["casual","sick","earn"].map(function(t){
+        return '<label class="f"><span>'+TYPE_LABEL[t]+' taken</span><input type="number" name="'+t+'" min="0" max="'+TOTALS[t]+'" value="'+Number(emp.opening&&emp.opening[t]||0)+'"></label>';
+      }).join("")
+    + '<button class="btn small-btn" type="submit">Save</button></div></form>'
+    + (isSelf || emp.role==="admin" ? "" :
+        '<h4>Reset password</h4>'
+      + '<form data-form="admin-reset" data-emp="'+esc(emp.uid)+'"><div class="inline-form">'
+      + '<label class="f"><span>New password for '+esc(emp.name)+'</span><input type="password" name="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" required></label>'
+      + '<button class="btn small-btn" type="submit">Set password</button></div>'
+      + '<p class="small muted" style="margin:8px 0 0">Tell the employee this password. They log in with the same Employee ID ('+esc(emp.id)+') and the new password; the old password stops working.'
+      + (emp.authProvider==="google" ? ' This employee signed in with Google — after reset they will log in with Employee ID + password instead.' : '')
+      + '</p></form>')
+    + '<h4>Edit profile</h4>'
+    + '<form data-form="edit-profile" data-emp="'+esc(emp.uid)+'">'
+    + photoPickerHtml("admin-"+emp.uid, photoSlots["admin-"+emp.uid]!==undefined?photoSlots["admin-"+emp.uid]:emp.photo, emp.name)
+    + '<div class="row2"><label class="f"><span>Full name</span><input type="text" name="name" value="'+esc(emp.name)+'" required></label>'
+    + '<label class="f"><span>Designation</span><input type="text" name="designation" value="'+esc(emp.designation||"")+'"></label></div>'
+    + '<div class="row2"><label class="f"><span>Department / Section</span><input type="text" name="department" value="'+esc(emp.department||"")+'"></label>'
+    + '<label class="f"><span>Email (optional)</span><input type="email" name="email" value="'+esc(emp.email||"")+'"></label></div>'
+    + '<button class="btn small-btn" type="submit">Save profile</button></form>'
+    + (isSelf ? "" :
+        '<h4>Danger zone</h4>'
+      + '<button class="btn danger small-btn" data-act="delete-emp" data-emp="'+esc(emp.uid)+'">Delete this employee</button>'
+      + '<p class="small muted" style="margin:8px 0 0">Deletes the profile and all leave records. The person can register again, but will need approval again.</p>')
+    + '</div>';
+}
+function renderAdmin(){
+  var all=Object.keys(employeesMap).map(empOf).filter(Boolean);
+  var approved=all.filter(function(e){return e.status==="approved";});
+  var pending=all.filter(function(e){return e.status!=="approved";});
+  var totalTaken=0;
+  approved.forEach(function(e){ ["casual","sick","earn"].forEach(function(t){ totalTaken+=takenOf(e,t); }); });
+  var q=adminSearch.trim().toLowerCase();
+  var shown=all.filter(function(e){
+    if(!q) return true;
+    return (e.name+" "+e.id+" "+(e.designation||"")+" "+(e.department||"")).toLowerCase().indexOf(q)>-1;
+  }).sort(function(a,b){
+    if((a.status==="approved")!==(b.status==="approved")) return a.status==="approved"?1:-1;
+    return String(a.name).localeCompare(String(b.name));
+  });
+
+  app.innerHTML =
+      flashHtml()
+    + '<div class="grid">'
+    + '<div class="stat-grid">'
+    + '<div class="stat"><b>'+approved.length+'</b><span>Employees</span></div>'
+    + '<div class="stat"><b>'+pending.length+'</b><span>Pending approval</span></div>'
+    + '<div class="stat"><b>'+totalTaken+'</b><span>Total leave days taken</span></div>'
+    + '<div class="stat"><b>42</b><span>Leave days / person</span></div></div>'
+    + '<section class="card"><div class="toolbar">'
+    + '<input type="search" id="admin-search" placeholder="Search by name, ID, designation…" value="'+esc(adminSearch)+'" aria-label="Search employees">'
+    + '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>'
+    + '</div>'
+    + (pending.length?'<p class="small" style="margin:14px 0 0"><span class="badge pending">'+pending.length+' account(s) waiting for approval</span></p>':"")
+    + '<div style="margin-top:8px">'
+    + (shown.length ? shown.map(empRowHtml).join("")
+        : '<div class="empty">'+(all.length?"No employee matches your search.":"No employees yet. Ask employees to register, then approve them here.")+'</div>')
+    + '</div></section>'
+    + '<section class="card"><details class="settings"><summary>One-time security setup (admin)</summary>'
+    + '<ol class="small">'
+    + '<li>Open <b>console.firebase.google.com</b> &gt; project <b>employee-leave-5b493</b> &gt; <b>Firestore Database</b> &gt; <b>Rules</b>. Replace everything with the rules below and click <b>Publish</b>. Until you do this, any signed-in user could read or change all data through the API.</li>'
+    + '<li>For Google sign-in on GitHub Pages: <b>Authentication</b> &gt; <b>Settings</b> &gt; <b>Authorised domains</b> &gt; add your GitHub Pages domain (for example <b>setu-75.github.io</b>). Employee ID + password login works without this.</li>'
+    + '</ol>'
+    + '<button class="btn small-btn" data-act="copy-rules">Copy Firestore rules</button>'
+    + '<pre class="rules">'+esc(FIRESTORE_RULES)+'</pre>'
+    + '</details></section>'
+    + '</div>';
+
+  var search=document.getElementById("admin-search");
+  if(search) search.addEventListener("input",function(){
+    adminSearch=search.value;
+    var pos=search.selectionStart;
+    renderAdmin();
+    var s2=document.getElementById("admin-search");
+    if(s2){ s2.focus(); try{s2.setSelectionRange(pos,pos);}catch(e){} }
+  });
+}
+
+/* ================= Firestore listeners ================= */
+function stopListeners(){
+  unsubs.forEach(function(u){ try{u();}catch(e){} });
+  unsubs=[];
+}
+function listenMyRecords(uid){
+  unsubs.push(db.collection("employees").doc(uid).collection("records").onSnapshot(function(snap){
+    recordsMap[uid]=snap.docs.map(function(d){ var r=d.data(); r.rid=d.id; return r; });
+    if(view==="employee") render();
+  }, function(err){ setFlash("err", friendlyError(err)); render(); }));
+}
+function listenAdminData(){
+  unsubs.push(db.collection("employees").onSnapshot(function(snap){
+    employeesMap={};
+    snap.docs.forEach(function(d){ var p=d.data(); p.uid=d.id; employeesMap[d.id]=p; });
+    if(view==="admin") render();
+  }, function(err){ setFlash("err", friendlyError(err)); render(); }));
+  unsubs.push(db.collectionGroup("records").onSnapshot(function(snap){
+    recordsMap={};
+    snap.docs.forEach(function(d){
+      var r=d.data(); r.rid=d.id;
+      var uid=r.employeeUid || (d.ref.parent.parent && d.ref.parent.parent.id);
+      if(!uid) return;
+      (recordsMap[uid]=recordsMap[uid]||[]).push(r);
+    });
+    if(view==="admin") render();
+  }, function(err){ setFlash("err", friendlyError(err)); render(); }));
+}
+function routeByProfile(){
+  if(!currentUser){ view="auth"; render(); return; }
+  if(!myProfile){
+    if(creatingProfile || adminBootstrapping){ view="loading"; render(); return; }
+    view="complete"; render(); return;
+  }
+  if(myProfile.role==="admin"){
+    if(view!=="admin"){ view="admin"; stopListeners(); listenProfile(); listenAdminData(); }
+    render();
+  }else if(myProfile.status==="approved"){
+    if(view!=="employee"){ view="employee"; stopListeners(); listenProfile(); listenMyRecords(currentUser.uid); }
+    render();
+  }else{
+    view="pending"; render();
+  }
+}
+function listenProfile(){
+  if(!currentUser) return;
+  var uid=currentUser.uid;
+  unsubs.push(db.collection("employees").doc(uid).onSnapshot(function(doc){
+    if(!currentUser || currentUser.uid!==uid) return;
+    if(doc.exists){ myProfile=doc.data(); myProfile.uid=uid; }
+    else myProfile=null;
+    routeByProfile();
+  }, function(err){
+    setFlash("err", friendlyError(err));
+    view="auth"; render();
+  }));
+}
+function bootstrapAdminProfile(user){
+  adminBootstrapping=true; view="loading"; render();
+  var profile={
+    employeeId:"ADMIN", name:user.displayName||"Admin", designation:"Admin", department:"",
+    email:user.email||"", loginEmail:user.email||"", authProvider:"google",
+    photo:"", status:"approved", role:"admin",
+    opening:{casual:0,sick:0,earn:0},
+    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
+  photoFromUrl(user.photoURL, function(photo){
+    profile.photo=photo||"";
+    db.collection("employeeIds").doc("admin").get().then(function(claim){
+      var batch=db.batch();
+      batch.set(db.collection("employees").doc(user.uid), profile);
+      if(!claim.exists || claim.data().uid===user.uid){
+        batch.set(db.collection("employeeIds").doc("admin"), {uid:user.uid, loginEmail:user.email||""});
+      }
+      return batch.commit();
+    }).then(function(){
+      adminBootstrapping=false;
+      /* profile listener will route to admin view */
+    }).catch(function(err){
+      adminBootstrapping=false;
+      setFlash("err", friendlyError(err));
+      view="complete"; render();
+    });
+  });
+}
+
+/* ================= Account creation helpers ================= */
+function checkIdAvailable(key){
+  return db.collection("employeeIds").doc(key).get().then(function(doc){
+    if(doc.exists) throw {code:"app/id-taken", message:"Employee ID is already registered. Log in instead, or ask admin."};
+  });
+}
+function writeProfileAndClaim(uid, key, profile, loginEmail){
+  var batch=db.batch();
+  batch.set(db.collection("employees").doc(uid), profile);
+  batch.set(db.collection("employeeIds").doc(key), {uid:uid, loginEmail:loginEmail});
+  return batch.commit();
+}
+function baseProfile(fields){
+  return {
+    employeeId:fields.id, name:fields.name, designation:fields.designation||"",
+    department:fields.department||"", email:fields.email||"",
+    loginEmail:fields.loginEmail, authProvider:fields.authProvider,
+    photo:fields.photo||"", status:"pending", role:"employee",
+    opening:{casual:0,sick:0,earn:0},
+    createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
+}
+function deleteEmployeeData(uid){
+  var emp=empOf(uid);
+  var key=emp?idKey(emp.id):"";
+  return db.collection("employees").doc(uid).collection("records").get().then(function(snap){
+    var batch=db.batch();
+    snap.docs.forEach(function(d){ batch.delete(d.ref); });
+    batch.delete(db.collection("employees").doc(uid));
+    return batch.commit();
+  }).then(function(){
+    if(!key) return;
+    return db.collection("employeeIds").doc(key).get().then(function(claim){
+      if(claim.exists && claim.data().uid===uid) return claim.ref.delete();
+    });
+  });
+}
+
+/* ================= Actions ================= */
+document.addEventListener("click",function(ev){
+  var btn=ev.target.closest("[data-act]");
+  if(!btn) return;
+  var act=btn.getAttribute("data-act"), uid=btn.getAttribute("data-emp");
+  if(act==="tab"){ authTab=btn.getAttribute("data-tab"); flash=null; renderAuth(); }
+  else if(act==="google"){
+    flash=null;
+    var provider=new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(function(err){
+      setFlash("err", friendlyError(err)); render();
+    });
+  }
+  else if(act==="logout"){
+    flash=null; photoSlots={}; openDetailId=null;
+    auth.signOut();
+  }
+  else if(act==="approve"){
+    var e=empOf(uid); if(!e) return;
+    db.collection("employees").doc(uid).update({
+      status:"approved", updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){ setFlash("ok", e.name+" approved. They can use the account now."); render(); })
+      .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+  }
+  else if(act==="reject"){
+    var e2=empOf(uid); if(!e2) return;
+    confirmBox("Reject and delete the account request of "+e2.name+" ("+e2.id+")?","Reject",function(){
+      deleteEmployeeData(uid).then(function(){ setFlash("ok","Request rejected."); render(); })
+        .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+    });
+  }
+  else if(act==="toggle-detail"){ openDetailId = openDetailId===uid?null:uid; renderAdmin(); }
+  else if(act==="delete-emp"){
+    var e3=empOf(uid); if(!e3) return;
+    confirmBox("Delete "+e3.name+" ("+e3.id+") and all their leave records? This cannot be undone.","Delete",function(){
+      deleteEmployeeData(uid).then(function(){
+        openDetailId=null; setFlash("ok","Employee deleted."); render();
+      }).catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+    });
+  }
+  else if(act==="del-record"){
+    var rid=btn.getAttribute("data-rid");
+    confirmBox("Delete this leave record? The days will be added back to the balance.","Delete",function(){
+      db.collection("employees").doc(uid).collection("records").doc(rid).delete()
+        .then(function(){ setFlash("ok","Leave record deleted."); render(); })
+        .catch(function(err){ setFlash("err", friendlyError(err)); render(); });
+    });
+  }
+  else if(act==="export"){
+    var data=Object.keys(employeesMap).map(empOf).filter(Boolean).map(function(e){
+      return { employeeId:e.id, name:e.name, designation:e.designation, department:e.department,
+        email:e.email, status:e.status, role:e.role, opening:e.opening,
+        records:(e.records||[]).map(function(r){
+          return {type:r.type, from:r.from, to:r.to, days:r.days, reason:r.reason||""};
+        }) };
+    });
+    var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(), employees:data},null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="gsel-employee-leave-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  }
+  else if(act==="copy-rules"){
+    var done=function(){ setFlash("ok","Firestore rules copied. Paste them in Firebase console > Firestore Database > Rules, then Publish."); render(); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(FIRESTORE_RULES).then(done).catch(function(){
+        setFlash("err","Copy failed — select the rules text below and copy it manually."); render();
+      });
+    }else{
+      setFlash("err","Copy is not available in this browser — select the rules text below and copy it manually."); render();
+    }
+  }
+});
+
+document.addEventListener("change",function(ev){
+  var input=ev.target.closest("[data-photo-input]");
+  if(!input) return;
+  var slot=input.getAttribute("data-photo-input");
+  readPhoto(input.files[0],function(dataUrl){
+    photoSlots[slot]=dataUrl;
+    var holder=document.querySelector('[data-photo-preview="'+slot+'"]');
+    if(holder) holder.innerHTML = dataUrl
+      ? '<img class="avatar" src="'+esc(cleanPhoto(dataUrl))+'" alt="Profile photo preview">'
+      : '<span class="avatar" aria-hidden="true">?</span>';
+  });
+});
+
+document.addEventListener("input",function(ev){
+  var form=ev.target.closest('form[data-form="add-leave"]');
+  if(!form) return;
+  var from=form.from.value, to=form.to.value, out=form.querySelector("[data-days-preview]");
+  if(from&&to){ var d=daysBetween(from,to);
+    out.textContent = d>0 ? d+" day(s) will be deducted from "+TYPE_LABEL[form.type.value]+"." : "To date must be on or after From date.";
+  }
+});
+
+document.addEventListener("submit",function(ev){
+  var form=ev.target.closest("form[data-form]");
+  if(!form) return;
+  ev.preventDefault();
+  var kind=form.getAttribute("data-form"), uid=form.getAttribute("data-emp");
+  var fd=new FormData(form);
+  var get=function(k){ return String(fd.get(k)||"").trim(); };
+  flash=null;
+
+  if(kind==="register"){
+    var id=get("id"), key=idKey(id), pw=get("password");
+    if(id.indexOf("/")>-1){ setFlash("err","Employee ID cannot contain / ."); render(); return; }
+    if(pw!==get("confirm")){ setFlash("err","Passwords do not match."); render(); return; }
+    busy(form,true); creatingProfile=true;
+    var loginEmail=deterministicLoginEmail(key);
+    checkIdAvailable(key).catch(function(err){
+      /* Before the tightened rules are published, signed-out reads are
+         denied; the claim is re-checked after sign-up below. */
+      if(err && err.code==="permission-denied") return;
+      throw err;
+    }).then(function(){
+      return auth.createUserWithEmailAndPassword(loginEmail, pw).catch(function(err){
+        if(err && err.code==="auth/email-already-in-use"){
+          throw {code:"app/id-taken", message:"Employee ID "+id+" is already registered. Log in instead, or ask admin to reset the password."};
+        }
+        throw err;
+      });
+    }).then(function(cred){
+      return db.collection("employeeIds").doc(key).get().then(function(claim){
+        if(claim.exists && claim.data().uid!==cred.user.uid){
+          return cred.user.delete().catch(function(){}).then(function(){
+            throw {code:"app/id-taken", message:"Employee ID "+id+" is already registered. Log in instead, or ask admin."};
+          });
+        }
+        return cred;
+      });
+    }).then(function(cred){
+      var profile=baseProfile({
+        id:id, name:get("name"), designation:get("designation"), department:get("department"),
+        email:get("email"), loginEmail:loginEmail, authProvider:"password",
+        photo:photoSlots.register||""
+      });
+      return writeProfileAndClaim(cred.user.uid, key, profile, loginEmail).catch(function(err){
+        return cred.user.delete().catch(function(){}).then(function(){ throw err; });
+      });
+    }).then(function(){
+      creatingProfile=false; photoSlots.register="";
+      setFlash("ok","Account created. Please wait for admin approval — this page will open automatically once approved.");
+      routeByProfile();
+    }).catch(function(err){
+      creatingProfile=false; busy(form,false);
+      setFlash("err", friendlyError(err));
+      if(currentUser && !myProfile && view!=="auth"){ auth.signOut(); }
+      render();
+    });
+  }
+  else if(kind==="login"){
+    var key2=idKey(get("id")), pw2=get("password");
+    var directEmail=deterministicLoginEmail(key2);
+    busy(form,true);
+    auth.signInWithEmailAndPassword(directEmail, pw2).catch(function(firstErr){
+      /* Password may have been reset by admin (account recreated with a
+         different login email) or the employee may use Google: look up the
+         registered login email for this ID and try that. */
+      return db.collection("employeeIds").doc(key2).get().then(function(claim){
+        if(!claim.exists){
+          throw {code:"app/no-id", message:"No account found with this Employee ID. Please register first."};
+        }
+        var email=claim.data().loginEmail;
+        if(!email || email===directEmail) throw firstErr;
+        return auth.signInWithEmailAndPassword(email, pw2);
+      }).catch(function(err){
+        if(err && err.code==="permission-denied") throw firstErr;
+        throw err;
+      });
+    }).catch(function(err){
+      busy(form,false);
+      setFlash("err", friendlyError(err)); render();
+    });
+  }
+  else if(kind==="complete"){
+    var id3=get("id"), key3=idKey(id3);
+    if(id3.indexOf("/")>-1){ setFlash("err","Employee ID cannot contain / ."); render(); return; }
+    busy(form,true); creatingProfile=true;
+    checkIdAvailable(key3).then(function(){
+      var profile=baseProfile({
+        id:id3, name:get("name"), designation:get("designation"), department:get("department"),
+        email:currentUser.email||"", loginEmail:currentUser.email||"", authProvider:"google",
+        photo:photoSlots.complete||""
+      });
+      return writeProfileAndClaim(currentUser.uid, key3, profile, currentUser.email||"");
+    }).then(function(){
+      creatingProfile=false; delete photoSlots.complete;
+      setFlash("ok","Profile submitted. Please wait for admin approval.");
+      routeByProfile();
+    }).catch(function(err){
+      creatingProfile=false; busy(form,false);
+      setFlash("err", friendlyError(err)); render();
+    });
+  }
+  else if(kind==="add-leave"){
+    var e=empOf(uid); if(!e) return;
+    var type=get("type"), from=get("from"), to=get("to"), days=daysBetween(from,to);
+    if(days<=0){ setFlash("err","To date must be on or after From date."); render(); return; }
+    var doAdd=function(){
+      busy(form,true);
+      db.collection("employees").doc(uid).collection("records").add({
+        employeeUid:uid, type:type, from:from, to:to, days:days, reason:get("reason"),
+        addedBy:currentUser.uid,
+        addedByRole:(myProfile && myProfile.role==="admin")?"admin":"employee",
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(){
+        setFlash("ok", days+" day(s) of "+TYPE_LABEL[type]+" added. Remaining: "+(remainOf(e,type)-days)+" day(s).");
+        render();
+      }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
+    };
+    if(days>remainOf(e,type)){
+      if(myProfile && myProfile.role==="admin"){
+        confirmBox("Only "+remainOf(e,type)+" day(s) remain in "+TYPE_LABEL[type]+". Add "+days+" days anyway? The balance will go negative.","Add anyway",doAdd);
+      }else{
+        setFlash("err","Not enough balance: only "+remainOf(e,type)+" day(s) remain in "+TYPE_LABEL[type]+".");
+        render();
+      }
+      return;
+    }
+    doAdd();
+  }
+  else if(kind==="opening"){
+    var e2=empOf(uid); if(!e2) return;
+    busy(form,true);
+    db.collection("employees").doc(uid).update({
+      opening:{ casual:Math.max(0,Number(get("casual"))||0),
+                sick:Math.max(0,Number(get("sick"))||0),
+                earn:Math.max(0,Number(get("earn"))||0) },
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    }).then(function(){ setFlash("ok","Opening taken leave saved for "+e2.name+"."); render(); })
+      .catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
+  }
+  else if(kind==="edit-profile"){
+    var e3=empOf(uid); if(!e3) return;
+    var slot=(myProfile && myProfile.role==="admin" && uid!==currentUser.uid) ? "admin-"+uid : "profile";
+    var update={
+      name:get("name"), designation:get("designation"), department:get("department"),
+      email:get("email"), updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if(photoSlots[slot]) update.photo=photoSlots[slot];
+    busy(form,true);
+    db.collection("employees").doc(uid).update(update).then(function(){
+      delete photoSlots[slot];
+      setFlash("ok","Profile saved."); render();
+    }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
+  }
+  else if(kind==="change-password"){
+    if(get("password")!==get("confirm")){ setFlash("err","Passwords do not match."); render(); return; }
+    busy(form,true);
+    var cred=firebase.auth.EmailAuthProvider.credential(myProfile.loginEmail, get("current"));
+    currentUser.reauthenticateWithCredential(cred).then(function(){
+      return currentUser.updatePassword(get("password"));
+    }).then(function(){
+      setFlash("ok","Password changed."); render();
+    }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
+  }
+  else if(kind==="admin-reset"){
+    var e4=empOf(uid); if(!e4) return;
+    var newPw=get("password"), key4=idKey(e4.id), newEmail=makeLoginEmail(key4);
+    busy(form,true);
+    /* Firebase client SDK cannot change another user's password, so the
+       account is recreated with the new password and the profile + leave
+       records are moved to it. The Employee ID login stays the same. */
+    var secondary=firebase.initializeApp(firebaseConfig, "reset-"+Date.now());
+    var newUid=null;
+    secondary.auth().createUserWithEmailAndPassword(newEmail, newPw).then(function(cred){
+      newUid=cred.user.uid;
+      var profile={};
+      for(var k in employeesMap[uid]) profile[k]=employeesMap[uid][k];
+      delete profile.uid;
+      profile.loginEmail=newEmail;
+      profile.authProvider="password";
+      profile.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+      var batch=db.batch();
+      batch.set(db.collection("employees").doc(newUid), profile);
+      (recordsMap[uid]||[]).forEach(function(r){
+        var copy={};
+        for(var rk in r) if(rk!=="rid") copy[rk]=r[rk];
+        copy.employeeUid=newUid;
+        batch.set(db.collection("employees").doc(newUid).collection("records").doc(r.rid), copy);
+      });
+      batch.set(db.collection("employeeIds").doc(key4), {uid:newUid, loginEmail:newEmail});
+      return batch.commit();
+    }).then(function(){
+      return secondary.auth().signOut().catch(function(){});
+    }).then(function(){
+      return secondary.delete().catch(function(){});
+    }).then(function(){
+      /* remove the old profile + records (old login no longer reachable) */
+      return db.collection("employees").doc(uid).collection("records").get().then(function(snap){
+        var batch=db.batch();
+        snap.docs.forEach(function(d){ batch.delete(d.ref); });
+        batch.delete(db.collection("employees").doc(uid));
+        return batch.commit();
+      });
+    }).then(function(){
+      openDetailId=newUid;
+      setFlash("ok","Password reset for "+e4.name+". They now log in with ID "+e4.id+" and the new password.");
+      render();
+    }).catch(function(err){
+      busy(form,false);
+      secondary.delete().catch(function(){});
+      setFlash("err", friendlyError(err)); render();
+    });
+  }
+});
+
+/* ================= Boot ================= */
+if(!auth || !db){
+  app.innerHTML='<div class="auth-box"><div class="card"><div class="msg err">Could not load Firebase. Check your internet connection and reload the page.</div></div></div>';
+}else{
+  render();
+  auth.onAuthStateChanged(function(user){
+    stopListeners();
+    currentUser=user;
+    myProfile=null;
+    employeesMap={}; recordsMap={};
+    if(!user){ view="auth"; render(); return; }
+    view="loading"; render();
+    /* If this is the admin Google account with no profile yet, create it. */
+    db.collection("employees").doc(user.uid).get().then(function(doc){
+      if(!currentUser || currentUser.uid!==user.uid) return;
+      if(!doc.exists && isAdminEmail(user.email)){
+        bootstrapAdminProfile(user);
+      }
+      listenProfile();
+    }).catch(function(){
+      listenProfile();
+    });
+    if(user.photoURL && photoSlots.complete===undefined){
+      photoFromUrl(user.photoURL, function(photo){ if(photo) photoSlots.complete=photo; });
+    }
+  });
+}
+</script>
+</body>
+</html>
