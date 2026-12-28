@@ -202,6 +202,9 @@
   .modal{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);max-width:420px;width:100%;padding:22px}
   .modal p{margin:0 0 18px;line-height:1.5}
   .modal .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .modal.approved-modal{max-width:460px}
+  .modal.approved-modal h3{margin:0 0 8px;font-size:19px}
+  .modal.approved-modal .dl-summary{background:var(--green-bg);color:var(--green);border-radius:12px;padding:12px 14px;margin:0 0 14px;line-height:1.5;font-weight:600}
   @media print{
     header.top{border-bottom:2px solid #000}
     .no-print{display:none!important}
@@ -515,7 +518,9 @@ function showLastLeavePopup(emp){
     +'<div class="pp-last">'+lastHtml+'</div>'
     +'<div class="mini-balances" style="margin-bottom:12px">'+balances+'</div>'
     +recentHtml
-    +'<div class="acts" style="margin-top:16px"><button class="btn" data-m="close">Close</button></div>'
+    +'<div class="acts" style="margin-top:16px">'
+    +(r?'<button class="btn amber" data-act="download-form" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Download leave form</button>':"")
+    +'<button class="btn" data-m="close">Close</button></div>'
     +'</div>';
   function close(){ back.remove(); document.removeEventListener("keydown",onKey); }
   function onKey(ev){ if(ev.key==="Escape") close(); }
@@ -525,6 +530,300 @@ function showLastLeavePopup(emp){
   document.addEventListener("keydown",onKey);
   document.body.appendChild(back);
   back.querySelector('[data-m="close"]').focus();
+}
+/* ================= Filled leave application form (download) =================
+   Reproduces the GSEL paper form (Document No GSEL/04/HRD/T-0203) filled in
+   from the employee profile + the approved leave record, and downloads it as
+   a Word .docx so it can be printed and signed. Contact No. and the signature
+   boxes stay blank for handwriting — the site holds no phone number.
+   HR columns: Leave Availed = taken before this leave, Leave Applied = this
+   leave, Balance = remaining after this leave, so the three reconcile. */
+var LEAVE_CODE = { earn:"EL", casual:"CL", sick:"SL" };
+function pad2(n){ return (n<10?"0":"")+n; }
+function isoOfDate(d){
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+}
+function formDateDMY(iso){
+  var p=String(iso||"").split("-");
+  return p.length===3 ? pad2(Number(p[2]))+"/"+pad2(Number(p[1]))+"/"+String(p[0]).slice(2) : "";
+}
+function fullDateText(iso){
+  var p=String(iso||"").split("-"); if(p.length!==3) return "";
+  var months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return Number(p[2])+" "+months[Number(p[1])-1]+" "+p[0];
+}
+function weekdayText(iso){
+  var d=new Date(iso+"T00:00:00"); if(isNaN(d)) return "";
+  return ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()];
+}
+/* First working day after the leave ends (Friday is the weekly holiday). */
+function returningDateIso(toIso){
+  var d=new Date(toIso+"T00:00:00"); if(isNaN(d)) return "";
+  do{ d.setDate(d.getDate()+1); }while(d.getDay()===5);
+  return isoOfDate(d);
+}
+function recordFormDateIso(rec, overrideIso){
+  if(overrideIso) return overrideIso;
+  var ts=rec.decidedAt || rec.createdAt, d=null;
+  if(ts && typeof ts.toDate==="function") d=ts.toDate();
+  else if(ts && typeof ts.seconds==="number") d=new Date(ts.seconds*1000);
+  return (d && !isNaN(d)) ? isoOfDate(d) : isoOfDate(new Date());
+}
+function previousLeaveText(emp, rec){
+  var prev=approvedRecords(emp).filter(function(r){
+    return r.rid!==rec.rid && r.from<rec.from;
+  })[0];
+  if(prev){
+    var d=Number(prev.days)||0;
+    return (TYPE_LABEL[prev.type]||prev.type)+" ("+(LEAVE_CODE[prev.type]||"")+") · "
+      +formDateDMY(prev.from)+(prev.to && prev.to!==prev.from ? " to "+formDateDMY(prev.to) : "")
+      +" · "+pad2(d)+(d===1?" Day":" Days");
+  }
+  var opening=openingTakenTotal(emp);
+  if(opening>0) return opening+(opening===1?" day":" days")+" taken before this system (no date recorded)";
+  return "None";
+}
+/* Minimal .docx writer (stored zip entries, no library): the downloaded
+   sheet opens in Word exactly like the original GSEL form, one A4 page. */
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){
+    CRC_TABLE=[];
+    for(var n=0;n<256;n++){
+      var c=n;
+      for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+      CRC_TABLE[n]=c>>>0;
+    }
+  }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++) crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStored(files){
+  var enc=new TextEncoder(), chunks=[], central=[], offset=0;
+  var now=new Date();
+  var dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+  var dosDate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  function u16(v){ return [v&255,(v>>8)&255]; }
+  function u32(v){ return [v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255]; }
+  files.forEach(function(f){
+    var name=enc.encode(f.name), data=enc.encode(f.text), crc=crc32(data);
+    var local=new Uint8Array([].concat(
+      u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(dosTime),u16(dosDate),
+      u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0)));
+    chunks.push(local,name,data);
+    central.push(new Uint8Array([].concat(
+      u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(dosTime),u16(dosDate),
+      u32(crc),u32(data.length),u32(data.length),u16(name.length),
+      u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset))),name);
+    offset+=local.length+name.length+data.length;
+  });
+  var centralSize=central.reduce(function(s,c){return s+c.length;},0);
+  var end=new Uint8Array([].concat(
+    u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),
+    u32(centralSize),u32(offset),u16(0)));
+  var all=chunks.concat(central,[end]);
+  var out=new Uint8Array(all.reduce(function(s,c){return s+c.length;},0)), pos=0;
+  all.forEach(function(c){ out.set(c,pos); pos+=c.length; });
+  return out;
+}
+function docxRun(text, o){
+  o=o||{};
+  var rPr='<w:rFonts w:ascii="'+(o.font||"Calibri")+'" w:hAnsi="'+(o.font||"Calibri")+'"/>'
+    +(o.b?'<w:b/>':"")+'<w:sz w:val="'+(o.size||22)+'"/><w:szCs w:val="'+(o.size||22)+'"/>';
+  return '<w:r><w:rPr>'+rPr+'</w:rPr><w:t xml:space="preserve">'+esc(text)+'</w:t></w:r>';
+}
+function docxPara(runs, o){
+  o=o||{};
+  return '<w:p><w:pPr><w:spacing w:before="'+(o.before||0)+'" w:after="'+(o.after||0)
+    +'" w:line="240" w:lineRule="auto"/>'
+    +(o.align?'<w:jc w:val="'+o.align+'"/>':"")+'</w:pPr>'+runs+'</w:p>';
+}
+function docxCell(text, o){
+  o=o||{};
+  var tcPr='<w:tcW w:w="'+o.w+'" w:type="dxa"/>'
+    +(o.span?'<w:gridSpan w:val="'+o.span+'"/>':"")
+    +(o.vMerge?'<w:vMerge'+(o.vMerge==="restart"?' w:val="restart"':"")+'/>':"")
+    +'<w:vAlign w:val="center"/>';
+  var runs=(o.runs!==undefined)?o.runs:docxRun(text||"",o);
+  return '<w:tc><w:tcPr>'+tcPr+'</w:tcPr>'
+    +docxPara(runs,{align:o.align})+'</w:tc>';
+}
+function docxRow(cells, height){
+  return '<w:tr>'+(height?'<w:trPr><w:trHeight w:val="'+height+'" w:hRule="atLeast"/></w:trPr>':"")
+    +cells.join("")+'</w:tr>';
+}
+function docxTable(colWidths, rows){
+  var borders=["top","left","bottom","right","insideH","insideV"].map(function(e){
+    return '<w:'+e+' w:val="single" w:sz="6" w:space="0" w:color="000000"/>';
+  }).join("");
+  return '<w:tbl><w:tblPr><w:tblW w:w="10466" w:type="dxa"/>'
+    +'<w:tblBorders>'+borders+'</w:tblBorders>'
+    +'<w:tblLayout w:type="fixed"/>'
+    +'<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="110" w:type="dxa"/>'
+    +'<w:bottom w:w="40" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+    +'<w:tblGrid>'+colWidths.map(function(w){return '<w:gridCol w:w="'+w+'"/>';}).join("")+'</w:tblGrid>'
+    +rows.join("")+'</w:tbl>';
+}
+function leaveFormDocx(emp, rec, formDateIso){
+  /* Count this leave as approved even if the live snapshot has not caught up
+     yet (right after the admin clicks Approve). */
+  var found=false;
+  var recs=(emp.records||[]).map(function(r){
+    var copy={}; for(var k in r) copy[k]=r[k];
+    if(r.rid===rec.rid){ copy.status="approved"; found=true; }
+    return copy;
+  });
+  if(!found){
+    var self={}; for(var k2 in rec) self[k2]=rec[k2];
+    self.status="approved"; recs.push(self);
+  }
+  var emp2={}; for(var k3 in emp) emp2[k3]=emp[k3];
+  emp2.records=recs;
+  var days=Number(rec.days)||0;
+  var returnIso=returningDateIso(rec.to);
+  var year2=String(formDateIso).slice(2,4);
+  var B={b:true};
+  function cell(text,w,o){ var x={w:w}; for(var kk in (o||{})) x[kk]=o[kk]; return docxCell(text,x); }
+  function bcell(text,w,o){ var x={w:w,b:true}; for(var kk in (o||{})) x[kk]=o[kk]; return docxCell(text,x); }
+
+  var header=docxTable([1600,1600,3408,1700,2158],[
+    docxRow([cell("Quality Management System",3200,{span:2}),
+      bcell("Global Steel and Engineering Ltd.",3408,{vMerge:"restart",align:"center",size:26}),
+      cell("Document No",1700),cell("GSEL/04/HRD/T-0203",2158)]),
+    docxRow([cell("",3200,{span:2}),cell("",3408,{vMerge:"continue"}),
+      cell("Revision No",1700),cell("0.0",2158)]),
+    docxRow([cell("Department",1600),cell("HR & Admin",1600),
+      bcell("LEAVE APPLICATION FORM",3408,{vMerge:"restart",align:"center",size:24}),
+      cell("Revision Date",1700),cell("0.0",2158)]),
+    docxRow([cell("",3200,{span:2}),cell("",3408,{vMerge:"continue"}),
+      cell("Effective Date",1700),cell("01.02.2021",2158)])
+  ]);
+  var employee=docxTable([1650,2300,1000,1300,1800,2416],[
+    docxRow([bcell("Name",1650),bcell(emp.name,2300),bcell("ID No.",1000),bcell(emp.id,1300),
+      bcell("Designation",1800),bcell(emp.designation||"",2416)]),
+    docxRow([bcell("Department",1650),bcell(emp.department||"",4600,{span:3}),
+      bcell("Date of Joining",1800),bcell(fullDateText(joiningDateOf(emp)),2416)])
+  ]);
+  var leave=docxTable([3140,3349,2512,1465],[
+    docxRow([bcell("Leave Requested",3140),
+      bcell("From:  "+formDateDMY(rec.from)+"  to  "+formDateDMY(rec.to),3349),
+      bcell("Number of Days Applied for",2512),
+      bcell(pad2(days)+(days===1?" Day":" Days"),1465,{align:"center"})]),
+    docxRow([bcell("Date and Day of Returning to Work:",3140),
+      bcell(formDateDMY(returnIso)+".  "+weekdayText(returnIso),7326,{span:3})]),
+    docxRow([docxCell("",{w:3140,runs:docxRun("Reason for Leave ",B)+docxRun("(EL/CL/SL/AL/LWP)",{b:true,size:19})}),
+      cell(rec.reason||"",7326,{span:3})]),
+    docxRow([docxCell("",{w:3140,runs:docxRun("Previous Leave Availed ",B)+docxRun("(Date and Days):",{b:true,size:19})}),
+      cell(previousLeaveText(emp2,rec),7326,{span:3})]),
+    docxRow([docxCell("",{w:3140,runs:docxRun("Contact No. ",B)
+        +docxRun("(In case of emergency contact during leave period)",{b:true,size:19})}),
+      cell("",7326,{span:3})],460),
+    docxRow([bcell("Applicant's Signature & Date",3140),cell("",7326,{span:3})],460)
+  ]);
+  var hrTypes=[
+    {type:"earn",   label:"Annual or Earn Leave (EL)"},
+    {type:"casual", label:"Casual Leave (CL)"},
+    {type:"sick",   label:"Sick Leave (SL)"},
+    {type:null,     label:"Alternative Leave (AL)"},
+    {type:null,     label:"Maternity/Paternity (if any)"},
+    {type:null,     label:"Leave Without Pay (LWP)"}
+  ];
+  var hrRows=[docxRow([bcell("*TO BE FILLED BY HR & ADMIN DEPT.",10466,{span:6})]),
+    docxRow([bcell("Type of Leave",4186,{span:2}),bcell("Leave Availed",1570,{align:"center"}),
+      bcell("Leave Applied",1570,{align:"center"}),bcell("Balance",1570,{align:"center"}),
+      bcell("*TO BE SIGNED BY HR & ADMIN STAFF",1570,{size:19})])];
+  hrTypes.forEach(function(row,i){
+    var tick=(row.type && row.type===rec.type)?"☑":"☐";
+    var availed="",applied="",balance="";
+    if(row.type){
+      availed=String(takenOf(emp2,row.type)-(row.type===rec.type?days:0));
+      applied=(row.type===rec.type)?String(days):"";
+      balance=String(remainOf(emp2,row.type));
+    }
+    hrRows.push(docxRow([
+      cell(tick,628,{align:"center",size:26,font:"Segoe UI Symbol"}),
+      cell(row.label,3558),
+      cell(availed,1570,{align:"center"}),cell(applied,1570,{align:"center"}),
+      cell(balance,1570,{align:"center"}),
+      i===0?cell("",1570,{vMerge:"restart"}):cell("",1570,{vMerge:"continue"})
+    ],360));
+  });
+  var hr=docxTable([628,3558,1570,1570,1570,1570],hrRows);
+  var dateCell=function(w){ return cell("/          /  "+year2,w); };
+  var signatures=docxTable([2616,2616,2617,2617],[
+    docxRow([bcell("Section Head’s Signature",2616),bcell("Sr. Manager/HOD’s Signature",2616),
+      bcell("Approved by",5234,{span:2,align:"center"})]),
+    docxRow([cell("",2616),cell("",2616),
+      bcell("Plant In-Charge",2617,{align:"center"}),bcell("Executive Director",2617,{align:"center"})]),
+    docxRow([cell("",2616),cell("",2616),cell("",2617),cell("",2617)],620),
+    docxRow([dateCell(2616),dateCell(2616),dateCell(2617),dateCell(2617)])
+  ]);
+  var body=header
+    +docxPara(docxRun("Date: ")+docxRun(formDateDMY(formDateIso),B),{before:160,after:40})
+    +docxPara(docxRun("*TO BE FILLED BY EMPLOYEE",B),{before:60,after:80})
+    +employee
+    +docxPara(docxRun("",{size:6}),{before:20,after:20})
+    +leave
+    +docxPara(docxRun("",{size:6}),{before:20,after:20})
+    +hr
+    +docxPara(docxRun("",{size:6}),{before:20,after:20})
+    +signatures
+    +'<w:sectPr><w:pgSz w:w="11906" w:h="16838" w:code="9"/>'
+    +'<w:pgMar w:top="720" w:right="720" w:bottom="360" w:left="720" '
+    +'w:header="360" w:footer="360" w:gutter="0"/></w:sectPr>';
+  var documentXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+    +'<w:body>'+body+'</w:body></w:document>';
+  return zipStored([
+    {name:"[Content_Types].xml",text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      +'<Default Extension="xml" ContentType="application/xml"/>'
+      +'<Override PartName="/word/document.xml" '
+      +'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
+    {name:"_rels/.rels",text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      +'<Relationship Id="rId1" '
+      +'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+      +'Target="word/document.xml"/></Relationships>'},
+    {name:"word/document.xml",text:documentXml}
+  ]);
+}
+function downloadLeaveForm(emp, rec, overrideIso){
+  var bytes=leaveFormDocx(emp, rec, recordFormDateIso(rec, overrideIso));
+  var blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  var safeId=String(emp.id||"employee").replace(/[^A-Za-z0-9_-]+/g,"-");
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="Leave-Application-"+safeId+"-"+rec.from+".docx";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+/* Shown to the admin the moment a leave is approved: the filled form is
+   ready to download. The same download stays beside the approved record. */
+function showApprovedDownload(emp, rec){
+  var days=Number(rec.days)||0;
+  var back=document.createElement("div"); back.className="modal-back";
+  back.innerHTML='<div class="modal approved-modal" role="dialog" aria-modal="true" aria-label="Leave approved">'
+    +'<h3>Leave approved</h3>'
+    +'<p class="dl-summary">'+esc(emp.name)+' · '+esc(TYPE_LABEL[rec.type]||rec.type)
+    +' · '+fmtDate(rec.from)+(rec.to && rec.to!==rec.from ? " to "+fmtDate(rec.to) : "")
+    +' · '+days+(days===1?" day":" days")+'</p>'
+    +'<p style="margin:0 0 16px;line-height:1.5">The GSEL leave application form is filled up for this leave. '
+    +'Download it now, or later from <b>Download form</b> beside the approved leave in the history.</p>'
+    +'<div class="acts"><button class="btn ghost" data-m="close">Close</button>'
+    +'<button class="btn amber" data-m="download">Download filled form</button></div></div>';
+  function close(){ back.remove(); document.removeEventListener("keydown",onKey); }
+  function onKey(ev){ if(ev.key==="Escape") close(); }
+  back.addEventListener("click",function(ev){
+    var m=ev.target.getAttribute("data-m");
+    if(ev.target===back || m==="close") close();
+    else if(m==="download") downloadLeaveForm(emp, rec, isoOfDate(new Date()));
+  });
+  document.addEventListener("keydown",onKey);
+  document.body.appendChild(back);
+  back.querySelector('[data-m="download"]').focus();
 }
 function fmtDate(d){
   if(!d) return "—";
@@ -653,11 +952,15 @@ function recordsTableHtml(emp){
   var viewerAdmin = myProfile && myProfile.role==="admin";
   var rows=recs.map(function(r){
     var st=recordStatus(r), acts="";
+    if(st==="approved"){
+      acts='<button class="btn amber small-btn" data-act="download-form" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'"'
+        +' title="Download the filled GSEL leave application form for this approved leave">Download form</button>';
+    }
     if(viewerAdmin && st==="pending"){
       acts='<button class="btn small-btn" data-act="approve-leave" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Approve</button> '
         +'<button class="btn danger small-btn" data-act="reject-leave" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">Reject</button>';
     }else if(viewerAdmin || st!=="approved"){
-      acts='<button class="btn ghost small-btn" data-act="del-record" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">'
+      acts+=(acts?" ":"")+'<button class="btn ghost small-btn" data-act="del-record" data-emp="'+esc(emp.uid)+'" data-rid="'+esc(r.rid)+'">'
         +(st==="pending" && !viewerAdmin ? "Cancel request" : "Delete")+'</button>';
     }
     return '<tr><td data-l="Type"><b>'+esc(TYPE_LABEL[r.type]||r.type)+'</b></td>'
@@ -819,7 +1122,9 @@ function renderEmployee(){
     + '<section class="card"><h3>Request leave</h3>'
     + '<p class="small muted" style="margin:0 0 14px">Your leave is added to Taken Leave only after an admin approves the request.</p>'
     + addLeaveFormHtml(emp.uid)+'</section>'
-    + '<section class="card"><h3>My leave history</h3>'+recordsTableHtml(emp)+'</section>'
+    + '<section class="card"><h3>My leave history</h3>'
+    + '<p class="small muted" style="margin:0 0 12px">When a leave is approved, use <b>Download form</b> beside it to get the filled GSEL leave application form.</p>'
+    + recordsTableHtml(emp)+'</section>'
     + '<section class="card"><details class="settings"><summary>My profile &amp; password</summary>'
     + '<form data-form="edit-profile" data-emp="'+esc(emp.uid)+'" style="margin-top:14px">'
     + photoPickerHtml("profile", photoSlots.profile!==undefined?photoSlots.profile:emp.photo, emp.name)
@@ -1205,6 +1510,12 @@ document.addEventListener("click",function(ev){
   else if(act==="last-leave"){
     var e8=empOf(uid); if(e8) showLastLeavePopup(e8);
   }
+  else if(act==="download-form"){
+    var e9=empOf(uid); if(!e9) return;
+    var rid3=btn.getAttribute("data-rid");
+    var rec3=(e9.records||[]).filter(function(r){return r.rid===rid3;})[0];
+    if(rec3 && recordStatus(rec3)==="approved") downloadLeaveForm(e9, rec3);
+  }
   else if(act==="delete-emp"){
     var e3=empOf(uid); if(!e3) return;
     confirmBox("Delete "+e3.name+" ("+e3.id+") and all their leave records? This cannot be undone.","Delete",function(){
@@ -1227,6 +1538,7 @@ document.addEventListener("click",function(ev){
           ? "Leave approved for "+e7.name+". "+rec.days+" day(s) added to Taken Leave."
           : "Leave request rejected for "+e7.name+". Nothing was added to Taken Leave.");
         render();
+        if(status==="approved") showApprovedDownload(e7, rec);
       }).catch(function(err){ setFlash("err", friendlyError(err)); render(); });
     };
     if(act==="reject-leave"){
@@ -1416,11 +1728,15 @@ document.addEventListener("submit",function(ev){
         addedBy:currentUser.uid,
         addedByRole: viewerAdmin ? "admin" : "employee",
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function(){
+      }).then(function(ref){
         setFlash("ok", viewerAdmin
           ? days+" day(s) of "+TYPE_LABEL[type]+" added. Remaining: "+(remainOf(e,type)-days)+" day(s)."
           : "Leave request sent. "+days+" day(s) of "+TYPE_LABEL[type]+" will be added to Taken Leave only after an admin approves it.");
         render();
+        if(viewerAdmin){
+          showApprovedDownload(e, {rid:ref.id, type:type, from:from, to:to, days:days,
+            reason:get("reason"), status:"approved"});
+        }
       }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
     };
     if(viewerAdmin){
