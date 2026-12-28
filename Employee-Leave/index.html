@@ -116,14 +116,16 @@
   .leave-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   @media(max-width:760px){.leave-grid{grid-template-columns:1fr}}
   .leave-card{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--navy2);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
-  .leave-card.casual{border-top-color:#2b6cb0}.leave-card.sick{border-top-color:#b3261e}.leave-card.earn{border-top-color:#177245}
+  .leave-card.total-card{border-top-color:#2b6cb0}.leave-card.taken-card{border-top-color:var(--amber)}.leave-card.remain-card{border-top-color:#177245}
+  .leave-card.total-card .bar i{background:var(--navy2)}
+  .leave-card.remain-card .bar i{background:var(--green)}
+  .leave-card.remain-card .leave-nums b{color:var(--green)}
   .leave-card h3{margin:0 0 12px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}
   .leave-card h3 .total{color:var(--muted);font-size:13px;font-weight:600}
   .leave-nums{display:flex;gap:10px;text-align:center}
   .leave-nums>div{flex:1;background:var(--surface2);border-radius:12px;padding:10px 4px}
   .leave-nums b{display:block;font-size:24px;line-height:1.1}
   .leave-nums span{font-size:12px;color:var(--muted);font-weight:600}
-  .leave-nums .remain b{color:var(--green)}
   .bar{height:9px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:14px}
   .bar i{display:block;height:100%;background:var(--amber);border-radius:999px}
 
@@ -415,14 +417,32 @@ function renderSessionBox(){
   box.innerHTML = '<div class="who">'+who+'<button class="btn-logout" data-act="logout">Log out</button></div>';
 }
 function leaveCardsHtml(emp){
-  return '<div class="leave-grid">'+["casual","sick","earn"].map(function(t){
-    var taken=takenOf(emp,t), remain=TOTALS[t]-taken;
-    var pct=Math.min(100, Math.max(0, taken/TOTALS[t]*100));
-    return '<section class="leave-card '+t+'"><h3>'+TYPE_LABEL[t]+'<span class="total">Total '+TOTALS[t]+' days</span></h3>'
+  var types=["casual","sick","earn"];
+  var short={casual:"Casual",sick:"Sick",earn:"Earn"};
+  var values={total:{},taken:{},remain:{}};
+  var sums={total:0,taken:0,remain:0};
+  types.forEach(function(t){
+    values.total[t]=TOTALS[t];
+    values.taken[t]=takenOf(emp,t);
+    values.remain[t]=TOTALS[t]-values.taken[t];
+    sums.total+=values.total[t];
+    sums.taken+=values.taken[t];
+    sums.remain+=values.remain[t];
+  });
+  var cards=[
+    {key:"total", cls:"total-card", label:"Total Leave"},
+    {key:"taken", cls:"taken-card", label:"Taken Leave"},
+    {key:"remain", cls:"remain-card", label:"Remaining Leave"}
+  ];
+  return '<div class="leave-grid">'+cards.map(function(card){
+    var sum=sums[card.key];
+    var pct=sums.total>0 ? Math.min(100, Math.max(0, sum/sums.total*100)) : 0;
+    return '<section class="leave-card '+card.cls+'"><h3>'+card.label
+      +'<span class="total">'+sum+(sum===1?" day":" days")+'</span></h3>'
       +'<div class="leave-nums">'
-      +'<div><b>'+TOTALS[t]+'</b><span>Total</span></div>'
-      +'<div><b>'+taken+'</b><span>Taken</span></div>'
-      +'<div class="remain"><b>'+remain+'</b><span>Remaining</span></div>'
+      +types.map(function(t){
+        return '<div><b>'+values[card.key][t]+'</b><span>'+short[t]+'</span></div>';
+      }).join("")
       +'</div><div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div></section>';
   }).join("")+'</div>';
 }
