@@ -223,7 +223,7 @@ var firebaseConfig = {
   appId: "1:301154796270:web:64a9776502d071d7a569ff"
 };
 var ADMIN_EMAILS = ["setusetur@gmail.com"];
-var TOTALS = { casual: 10, sick: 14, earn: 18 };
+var TOTALS = { casual: 10, sick: 14, earn: 18 }; /* default total leave; admin can change it per employee, or for everyone at once */
 var TYPE_LABEL = { casual: "Casual Leave", sick: "Sick Leave", earn: "Earn Leave" };
 var LOGIN_DOMAIN = "gsel-employee.app"; /* synthetic login emails: employees log in with Employee ID, no real email needed */
 
@@ -357,6 +357,11 @@ function empOf(uid){
   e.id = p.employeeId || "";
   e.records = recordsMap[uid] || [];
   e.opening = p.opening || {casual:0,sick:0,earn:0};
+  e.totals = {
+    casual: totalValue(p.totals, "casual"),
+    sick: totalValue(p.totals, "sick"),
+    earn: totalValue(p.totals, "earn")
+  };
   return e;
 }
 function recordStatus(r){
@@ -381,7 +386,12 @@ function statusBadgeHtml(r){
   var label = st==="pending" ? "Pending approval" : st==="rejected" ? "Rejected" : "Approved";
   return '<span class="badge '+(st==="pending"?"pending":st)+'">'+label+'</span>';
 }
-function remainOf(emp,type){ return TOTALS[type] - takenOf(emp,type); }
+function totalValue(totals,type){
+  var v = totals ? Number(totals[type]) : NaN;
+  return (isFinite(v) && v >= 0) ? v : TOTALS[type];
+}
+function totalOf(emp,type){ return totalValue(emp && emp.totals, type); }
+function remainOf(emp,type){ return totalOf(emp,type) - takenOf(emp,type); }
 function fmtDate(d){
   if(!d) return "—";
   var p = String(d).split("-"); if(p.length!==3) return esc(d);
@@ -462,9 +472,9 @@ function leaveCardsHtml(emp){
   var values={total:{},taken:{},remain:{}};
   var sums={total:0,taken:0,remain:0};
   types.forEach(function(t){
-    values.total[t]=TOTALS[t];
+    values.total[t]=totalOf(emp,t);
     values.taken[t]=takenOf(emp,t);
-    values.remain[t]=TOTALS[t]-values.taken[t];
+    values.remain[t]=values.total[t]-values.taken[t];
     sums.total+=values.total[t];
     sums.taken+=values.taken[t];
     sums.remain+=values.remain[t];
@@ -523,6 +533,13 @@ function addLeaveFormHtml(uid){
     +'<label class="f"><span>To date</span><input type="date" name="to" value="'+today+'" required></label></div>'
     +'<p class="small muted" data-days-preview></p>'
     +'<button class="btn amber" type="submit">'+(viewerAdmin?"Add taken leave":"Send leave request")+'</button></form>';
+}
+function totalsInputsHtml(values){
+  return '<div class="inline-form">'
+    + ["casual","sick","earn"].map(function(t){
+        return '<label class="f"><span>'+TYPE_LABEL[t]+' total (days)</span>'
+          + '<input type="number" name="'+t+'" min="0" max="365" step="1" value="'+values[t]+'" required></label>';
+      }).join("");
 }
 function photoPickerHtml(slot, currentPhoto, name){
   var preview = cleanPhoto(currentPhoto)
@@ -678,7 +695,7 @@ function empRowHtml(emp){
       ? '<button class="btn ghost small-btn" data-act="remove-admin" data-emp="'+esc(emp.uid)+'">Remove admin</button>'
       : '<button class="btn amber small-btn" data-act="make-admin" data-emp="'+esc(emp.uid)+'">Make admin</button>';
   var minis=["casual","sick","earn"].map(function(t){
-    return '<span>'+TYPE_LABEL[t].replace(" Leave","")+' <b>'+remainOf(emp,t)+'</b>/'+TOTALS[t]+' left</span>';
+    return '<span>'+TYPE_LABEL[t].replace(" Leave","")+' <b>'+remainOf(emp,t)+'</b>/'+totalOf(emp,t)+' left</span>';
   }).join("");
   var html='<div class="emp-row">'+avatarHtml(emp)
     +'<div class="emp-main"><b>'+esc(emp.name)+'</b> '
@@ -704,12 +721,18 @@ function empDetailHtml(emp){
   var isSelf = emp.uid===currentUser.uid;
   return '<div class="detail">'
     + leaveCardsHtml(emp)
+    + '<h4>Total leave for '+esc(emp.name)+' (admin only)</h4>'
+    + '<form data-form="totals" data-emp="'+esc(emp.uid)+'">'
+    + totalsInputsHtml(emp.totals)
+    + '<button class="btn small-btn" type="submit">Save total leave</button></div>'
+    + '<p class="small muted" style="margin:8px 0 0">Increase or decrease the total for this employee only. '
+    + 'Taken Leave stays the same; Remaining Leave changes automatically.</p></form>'
     + '<h4>Add taken leave for '+esc(emp.name)+'</h4>'+addLeaveFormHtml(emp.uid)
     + '<h4>Leave history</h4>'+recordsTableHtml(emp)
     + '<h4>Opening taken leave (before this system)</h4>'
     + '<form data-form="opening" data-emp="'+esc(emp.uid)+'"><div class="inline-form">'
     + ["casual","sick","earn"].map(function(t){
-        return '<label class="f"><span>'+TYPE_LABEL[t]+' taken</span><input type="number" name="'+t+'" min="0" max="'+TOTALS[t]+'" value="'+Number(emp.opening&&emp.opening[t]||0)+'"></label>';
+        return '<label class="f"><span>'+TYPE_LABEL[t]+' taken</span><input type="number" name="'+t+'" min="0" max="'+totalOf(emp,t)+'" value="'+Number(emp.opening&&emp.opening[t]||0)+'"></label>';
       }).join("")
     + '<button class="btn small-btn" type="submit">Save</button></div></form>'
     + (isSelf || isOwnerAdmin(emp) ? "" :
@@ -790,6 +813,16 @@ function renderAdmin(){
           }).join("")
         : '<div class="empty">No pending leave requests.</div>')
     + '</section>';
+  var totalsAllHtml =
+      '<section class="card"><h3>Total leave for all employees</h3>'
+    + '<p class="small muted" style="margin:0 0 14px">Set the same total leave for everyone at once. '
+    + 'To change only one person, open <b>Manage</b> beside their name. Taken Leave does not change; '
+    + 'Remaining Leave is recalculated automatically. New employees start with Casual '+TOTALS.casual
+    + ', Sick '+TOTALS.sick+', Earn '+TOTALS.earn+' days.</p>'
+    + '<form data-form="totals-all">'
+    + totalsInputsHtml(TOTALS)
+    + '<button class="btn amber small-btn" type="submit">Apply to all employees</button></div></form>'
+    + '</section>';
 
   app.innerHTML =
       flashHtml()
@@ -800,6 +833,7 @@ function renderAdmin(){
     + '<div class="stat"><b>'+totalTaken+'</b><span>Total leave days taken</span></div>'
     + '<div class="stat"><b>'+admins.length+'</b><span>Admins</span></div></div>'
     + leaveRequestsHtml
+    + totalsAllHtml
     + '<section class="card"><div class="toolbar">'
     + '<input type="search" id="admin-search" placeholder="Search by name, ID, designation…" value="'+esc(adminSearch)+'" aria-label="Search employees">'
     + '<button class="btn ghost small-btn no-print" data-act="export">Export backup</button>'
@@ -893,6 +927,7 @@ function bootstrapAdminProfile(user){
     email:user.email||"", loginEmail:user.email||"", authProvider:"google",
     photo:"", status:"approved", role:"admin",
     opening:{casual:0,sick:0,earn:0},
+    totals:{casual:TOTALS.casual,sick:TOTALS.sick,earn:TOTALS.earn},
     createdAt:firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -935,6 +970,7 @@ function baseProfile(fields){
     loginEmail:fields.loginEmail, authProvider:fields.authProvider,
     photo:fields.photo||"", status:"pending", role:"employee",
     opening:{casual:0,sick:0,earn:0},
+    totals:{casual:TOTALS.casual,sick:TOTALS.sick,earn:TOTALS.earn},
     createdAt:firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -1053,7 +1089,7 @@ document.addEventListener("click",function(ev){
   else if(act==="export"){
     var data=Object.keys(employeesMap).map(empOf).filter(Boolean).map(function(e){
       return { employeeId:e.id, name:e.name, designation:e.designation, department:e.department,
-        email:e.email, status:e.status, role:e.role, opening:e.opening,
+        email:e.email, status:e.status, role:e.role, opening:e.opening, totals:e.totals,
         records:(e.records||[]).map(function(r){
           return {type:r.type, from:r.from, to:r.to, days:r.days, reason:r.reason||"", status:recordStatus(r)};
         }) };
@@ -1238,6 +1274,69 @@ document.addEventListener("submit",function(ev){
       }
     }
     doAdd();
+  }
+  else if(kind==="totals" || kind==="totals-all"){
+    var newTotals={
+      casual:Number(get("casual")), sick:Number(get("sick")), earn:Number(get("earn"))
+    };
+    var valid=["casual","sick","earn"].every(function(t){
+      return isFinite(newTotals[t]) && newTotals[t]>=0 && newTotals[t]<=365
+        && Math.floor(newTotals[t])===newTotals[t];
+    });
+    if(!valid){
+      setFlash("err","Total leave must be a whole number between 0 and 365 days.");
+      render(); return;
+    }
+    if(kind==="totals"){
+      var eT=empOf(uid); if(!eT) return;
+      var saveTotals=function(){
+        busy(form,true);
+        db.collection("employees").doc(uid).update({
+          totals:newTotals,
+          updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+        }).then(function(){
+          setFlash("ok","Total leave saved for "+eT.name+": Casual "+newTotals.casual
+            +", Sick "+newTotals.sick+", Earn "+newTotals.earn+" days. Remaining Leave updated.");
+          render();
+        }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
+      };
+      var below=["casual","sick","earn"].filter(function(t){ return newTotals[t] < takenOf(eT,t); });
+      if(below.length){
+        confirmBox(below.map(function(t){
+            return TYPE_LABEL[t]+" total "+newTotals[t]+" is less than the "+takenOf(eT,t)+" day(s) already taken";
+          }).join("; ")+". Remaining Leave will go negative. Save anyway?",
+          "Save anyway", saveTotals, "amber");
+      }else saveTotals();
+    }else{
+      var uids=Object.keys(employeesMap);
+      if(!uids.length){ setFlash("err","No employees yet."); render(); return; }
+      confirmBox("Set total leave for all "+uids.length+" employee(s) to Casual "+newTotals.casual
+        +", Sick "+newTotals.sick+", Earn "+newTotals.earn+" days? This replaces each person's "
+        +"individual total. Taken Leave stays the same.",
+        "Apply to all", function(){
+          busy(form,true);
+          var chain=Promise.resolve();
+          for(var i=0;i<uids.length;i+=400){
+            (function(chunk){
+              chain=chain.then(function(){
+                var batch=db.batch();
+                chunk.forEach(function(u){
+                  batch.update(db.collection("employees").doc(u), {
+                    totals:newTotals,
+                    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+                  });
+                });
+                return batch.commit();
+              });
+            })(uids.slice(i,i+400));
+          }
+          chain.then(function(){
+            setFlash("ok","Total leave updated for all "+uids.length+" employee(s): Casual "
+              +newTotals.casual+", Sick "+newTotals.sick+", Earn "+newTotals.earn+" days.");
+            render();
+          }).catch(function(err){ busy(form,false); setFlash("err", friendlyError(err)); render(); });
+        }, "amber");
+    }
   }
   else if(kind==="opening"){
     var e2=empOf(uid); if(!e2) return;
