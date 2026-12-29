@@ -133,7 +133,7 @@
   .btn.danger{background:var(--red);color:#fff}
   .btn.small-btn{padding:7px 14px;min-height:38px;font-size:13.5px}
   .btn[disabled]{opacity:.55;cursor:wait}
-  .btn.google{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);width:100%}
+  .btn.google{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);width:100%;text-decoration:none}
   .btn.google .g{font-weight:800;font-size:18px;color:#4285f4}
   .divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:13px}
   .divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
@@ -762,7 +762,12 @@
       add your GitHub Pages domain (e.g. setu-75.github.io) so Google
       sign-in works there. Employee ID + password login works without it.
    Main admin = the Google account below (the Firebase project owner), who
-   signs in with "Continue with Google". Roles, set by an admin from the
+   signs in with "Continue with Google". Inside the Android app (?app=1,
+   a Chrome Custom Tab / WebView) the Firebase Google popup closes the app
+   and the login never comes back, so there the button instead opens this
+   site in full Chrome (?google=1), where the popup works; the Custom Tab
+   shares Chrome's storage, so reopening the app afterwards is already
+   logged in. Roles, set by an admin from the
    panel's Access dropdown beside each employee:
    - admin: full access (approve accounts, edit leave/totals, reset
      passwords, delete employees, set roles).
@@ -893,6 +898,19 @@ var creatingProfile = false; /* suppress complete-profile view while register wr
 var adminBootstrapping = false;
 var menuOpen = false;        /* top-left three-line side menu */
 var unsubs = [];
+/* Android app shell detection: the APK loads the site with ?app=1 in a
+   Chrome Custom Tab (fallback: embedded WebView, "; wv)" in the UA).
+   Google sign-in must escape to full Chrome from there — see above. */
+var LIVE_SITE_URL = "https://setu-75.github.io/Employee-Leave/";
+var pageParams = new URLSearchParams(window.location.search);
+var inAppShell = pageParams.get("app")==="1" || /; wv\)/.test(navigator.userAgent||"");
+var googleHandoff = pageParams.get("google")==="1"; /* landed in Chrome from the app */
+/* Force the handoff into the full Chrome app (a plain new-tab link can
+   stay inside the Custom Tab, where the Google popup still dies).
+   Without Chrome, the fallback URL loads the same handoff page. */
+var GOOGLE_CHROME_INTENT = "intent://setu-75.github.io/Employee-Leave/?google=1"
+  + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="
+  + encodeURIComponent(LIVE_SITE_URL+"?google=1") + ";end";
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function initials(name){ var p=String(name||"?").trim().split(/\s+/); return ((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase(); }
@@ -2949,7 +2967,9 @@ function friendlyError(err){
     "auth/too-many-requests": "Too many tries. Wait a few minutes and try again.",
     "auth/unauthorized-domain": "Google sign-in is not allowed on this website address yet. Admin: add this domain in Firebase console > Authentication > Settings > Authorised domains. Employee ID + password login still works.",
     "auth/popup-closed-by-user": "Google sign-in was closed before finishing.",
-    "auth/popup-blocked": "The browser blocked the Google sign-in popup. Allow popups for this site and try again.",
+    "auth/popup-blocked": "The browser blocked the Google sign-in popup. Allow popups for this site and try again, or log in with Employee ID + password.",
+    "auth/operation-not-supported-in-this-environment": "Google sign-in does not work inside this app/browser. Open the site in Chrome and tap Continue with Google there, or log in with Employee ID + password.",
+    "auth/web-storage-unsupported": "This browser blocks the storage Google sign-in needs. Open the site in Chrome, or log in with Employee ID + password.",
     "auth/account-exists-with-different-credential": "An account with this email already exists with a password. Log in with Employee ID + password.",
     "auth/requires-recent-login": "For safety, log out and log in again, then change the password.",
     "permission-denied": "Permission denied by the database rules. Admin: publish the Firestore rules from the Admin panel setup section."
@@ -3178,8 +3198,22 @@ function photoPickerHtml(slot, currentPhoto, name){
     +'<div class="small muted" style="margin-top:6px">Optional. Shown beside the name.</div></div></div>';
 }
 function googleButtonHtml(){
+  if(inAppShell){
+    /* In the app the Firebase popup closes the app and loses the login,
+       so open the site in full Chrome instead (new tab). Chrome and the
+       app's Custom Tab share storage, so after signing in there,
+       reopening the app is already logged in. */
+    return '<div class="divider">or</div>'
+      +'<a class="btn google" href="'+GOOGLE_CHROME_INTENT+'"><span class="g">G</span> Continue with Google</a>'
+      +'<p class="small muted" style="text-align:center;margin:10px 0 0">In the app, Google sign-in opens in Chrome. '
+      +'Finish signing in there, then reopen the app — you will already be logged in.</p>';
+  }
   return '<div class="divider">or</div>'
-    +'<button class="btn google" data-act="google" type="button"><span class="g">G</span> Continue with Google</button>';
+    +'<button class="btn google" data-act="google" type="button"><span class="g">G</span> Continue with Google</button>'
+    +(googleHandoff
+      ? '<p class="small muted" style="text-align:center;margin:10px 0 0">Tap <b>Continue with Google</b> to finish signing in. '
+        +'After that, reopen the app — you will already be logged in there.</p>'
+      : '');
 }
 function confirmBox(message, yesLabel, onYes, yesClass, onCancel){
   var back=document.createElement("div"); back.className="modal-back";
@@ -4227,7 +4261,28 @@ document.addEventListener("click",function(ev){
     flash=null;
     var provider=new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider).catch(function(err){
-      setFlash("err", friendlyError(err)); render();
+      var code=err && err.code || "";
+      /* Embedded/in-app browsers kill the popup (the app appears to
+         close and the login is lost): hand off to full Chrome, where
+         the popup works and the session carries back to the app. */
+      if(code==="auth/popup-blocked" || code==="auth/cancelled-popup-request"
+         || code==="auth/operation-not-supported-in-this-environment"){
+        if(/Android/.test(navigator.userAgent||"")){
+          setFlash("ok","Opening Google sign-in in Chrome… Finish signing in there, then reopen the app — you will already be logged in.");
+          render();
+          window.location.assign(GOOGLE_CHROME_INTENT);
+          return;
+        }
+        var w=window.open(LIVE_SITE_URL+"?google=1","_blank");
+        if(w){
+          setFlash("ok","Google sign-in opened in Chrome. Finish signing in there, then reopen the app — you will already be logged in.");
+        }else{
+          setFlash("err","Google sign-in could not open here. Open "+LIVE_SITE_URL+" in Chrome and tap Continue with Google there, or log in with Employee ID + password.");
+        }
+      }else{
+        setFlash("err", friendlyError(err));
+      }
+      render();
     });
   }
   else if(act==="logout"){
